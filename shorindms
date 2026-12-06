@@ -125,6 +125,26 @@ get_aur_helper() {
     exit 1
 }
 
+# 运行安装命令并把完整输出记录到日志。
+# 终端下用 script 保留 TTY（进度条与颜色不变），否则用 tee。
+run_logged() {
+    local log="$1"; shift
+    : > "$log"
+    if [[ -t 1 ]] && command -v script >/dev/null 2>&1; then
+        script -qefc "$(printf '%q ' "$@")" "$log"
+    else
+        "$@" 2>&1 | tee "$log"
+        return "${PIPESTATUS[0]}"
+    fi
+}
+
+# 从日志中提取真正的报错行（去掉颜色码与回车），只保留最后几条。
+extract_errors() {
+    sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r/\n/g' "$1" 2>/dev/null \
+        | grep -iE 'error|错误|fail|失败|conflict|冲突|could not|cannot|无法|not found|找不到|unresolvable|no package found|corrupt|exists in filesystem|已存在于文件系统' \
+        | grep -vE '^\s*$' | awk '!seen[$0]++' | tail -n 15
+}
+
 manage_software() {
     local mode="$1"
     local helper=$(get_aur_helper)
@@ -179,7 +199,9 @@ manage_software() {
         ok "$(_t "All required optional software is already installed." "当前版本的所有配套软件均已安装。")"
     else
         info "$(_t "Installing newly added/missing software in the background..." "正在后台静默安装新增或缺失的软件...")"
-        YAY_NO_CONFIRM=1 $helper -S --needed --noconfirm "${to_install[@]}"
+        local install_log="$HOME/.cache/shorin-dms-niri-install.log"
+        mkdir -p "$(dirname "$install_log")"
+        run_logged "$install_log" env YAY_NO_CONFIRM=1 "$helper" -S --needed --noconfirm "${to_install[@]}"
         
         # --- 新增：后置严谨验证环节 ---
         local failed_pkgs=()
@@ -192,10 +214,19 @@ manage_software() {
         if [ ${#failed_pkgs[@]} -eq 0 ]; then
             ok "$(_t "All missing software installed successfully." "所有缺失软件均已成功安装。")"
         else
-            err "$(_t "The following packages failed to install/build:" "以下软件安装或编译失败，请检查网络或 AUR 状态:")"
-            for fpkg in "${failed_pkgs[@]}"; do
-                echo -e "  ${C_RED}- $fpkg${C_DEF}"
-            done
+            echo ""
+            err "$(_t "${#failed_pkgs[@]} of ${#to_install[@]} packages were not installed:" "${#to_install[@]} 个待装软件中有 ${#failed_pkgs[@]} 个未安装成功:")"
+            echo -e "  ${C_RED}${failed_pkgs[*]}${C_DEF}"
+            if [[ ${#failed_pkgs[@]} -eq ${#to_install[@]} && ${#to_install[@]} -gt 1 ]]; then
+                warn "$(_t "All of them failed: usually ONE package broke and aborted the whole transaction. See the errors below." "全部未安装：通常是其中某一个包出错导致整个安装事务中止，请看下方报错定位真正的原因。")"
+            fi
+            local error_lines
+            error_lines="$(extract_errors "$install_log")"
+            if [[ -n "$error_lines" ]]; then
+                err "$(_t "Key error messages from the installer:" "安装过程中的关键报错:")"
+                while IFS= read -r line; do printf "  ${C_YEL}%s${C_DEF}\n" "$line"; done <<< "$error_lines"
+            fi
+            info "$(_t "Full install log: $install_log" "完整安装日志: $install_log")"
             err "$(_t "Installation is incomplete. Aborting initialization; fix the failed packages and retry." "安装不完整，已中止初始化。请修复失败软件包后重试。")"
             exit 1
         fi
