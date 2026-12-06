@@ -38,6 +38,10 @@ CACHE_FILE="$HOME/.cache/shorin-dms-niri-software.cache"
 # ==========================================
 # 3. 软件清单列表 (核心之外的所有组件)
 # ==========================================
+# Maple Mono 中文等宽：已装哪个就用哪个；没装时配了 archlinuxcn 用它的二进制包，否则用 AUR 包
+if pacman -Qq maple-mono-nf-cn >/dev/null 2>&1; then MAPLE_CN_PKG="maple-mono-nf-cn"
+elif pacman -Qq ttf-maplemono-nf-cn >/dev/null 2>&1 || grep -q '^\[archlinuxcn\]' /etc/pacman.conf 2>/dev/null; then MAPLE_CN_PKG="ttf-maplemono-nf-cn"
+else MAPLE_CN_PKG="maple-mono-nf-cn"; fi
 TARGET_SOFTWARE=(
     # Core utilities & Media
     "shorin-dux-niri-git" "xdg-desktop-portal-gnome" "satty" "slurp" "imv" "mpv" "firefox"
@@ -50,7 +54,7 @@ TARGET_SOFTWARE=(
     "thunar-volman" "gvfs-mtp" "gvfs-gphoto2" "webp-pixbuf-loader" "libgsf" "qt5-wayland" "qt6-wayland"
     # Terminal, Shell & CLI Tools
     "kitty" "xdg-terminal-exec" "bat" "fuzzel" "gpu-screen-recorder" "wf-recorder" "wl-screenrec-git"
-    "ttf-jetbrains-maple-mono-nf-xx-xx" "eza" "zoxide" "starship" "jq" "fish"
+    "ttf-googlesanscode-nerd" "$MAPLE_CN_PKG" "eza" "zoxide" "starship" "jq" "fish"
     "timg" "imagemagick" "shorin-contrib-git" "fastfetch" "gdu" "btop" 
     "shorin-screenrec-menu-git" "litemiyu-bin"
     # Theming & Flatpak
