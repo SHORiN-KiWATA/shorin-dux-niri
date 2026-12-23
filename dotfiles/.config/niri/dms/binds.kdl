@@ -228,8 +228,9 @@ binds {
     Mod+Shift+N hotkey-overlay-title="记事本 Notepad" { spawn "dms" "ipc" "call" "notepad" "toggle"; }
     // 锁屏
     Mod+Alt+L hotkey-overlay-title="锁屏 Lock Screen" { spawn "dms" "ipc" "call" "lock" "lock"; }
-    // 锁屏、关闭显示器、休眠
-    Mod+Alt+P hotkey-overlay-title="挂起 Suspend" { spawn-sh "niri msg action power-off-monitors && dms ipc call lock lock && systemctl suspend";}
+    // 锁屏后挂起。锁屏需要一点时间，等 niri 报告已经锁屏再挂起，唤醒时才不会先露出桌面。
+    // 不要先关屏幕：niri 要等按键或动鼠标才会重新点亮，唤醒后会是黑屏
+    Mod+Alt+P hotkey-overlay-title="挂起 Suspend" { spawn-sh "dms ipc call lock lock; for _ in $(seq 50); do loginctl show-session $XDG_SESSION_ID -p LockedHint --value | grep -q yes && exec systemctl suspend; sleep 0.1; done; notify-send '挂起 Suspend' '锁屏没有成功，所以没有挂起 Not suspended because the screen could not be locked'"; }
     // Ctrl+Alt+Del 呼出任务管理器
     Ctrl+Alt+Delete hotkey-overlay-title="任务管理器 Task Manager" { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
     // 创建窗口规则 (Mod+Shift+W)
