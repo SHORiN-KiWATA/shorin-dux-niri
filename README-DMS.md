@@ -170,6 +170,12 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，可以�
 
 每次更换壁纸时，这套图标都会重新生成并自动启用。如果想使用其他图标主题，需要先把 `[templates.gtk-folder]` 这一节删除，再到 DMS 设置里选择图标主题。
 
+`shorindms update` 会更新这个配置文件。改完以后运行下面的命令，更新时就会保留你的修改：
+
+```bash
+shorindms protect ~/.config/matugen/config.toml
+```
+
 ## 安装和卸载软件
 
 - `pac` 命令安装软件。安装 AUR 软件时使用 AI 审核安装脚本，不建议跳过该审核环节，AUR 是无审查的，脚本可能存在风险。
