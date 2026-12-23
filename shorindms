@@ -941,6 +941,21 @@ setup_ai_assistant() {
     fi
 }
 
+# init 会替换已有的配置文件。真的有文件变了，才在最后提示备份在哪里。
+# 放在所有设置之后比较：有些文件复制以后还会再改，和原来的一样就不算
+report_replaced_files() {
+    local backup rel_path count=0
+    while IFS= read -r -d '' backup; do
+        rel_path="${backup#"$BACKUP_DIR"/}"
+        # DMS 的设置只加了一项，没有被替换
+        [[ -e "$TEMPLATE_DIR/$rel_path" ]] || continue
+        if [[ -L "$backup" ]] || ! cmp -s "$backup" "$HOME/$rel_path"; then ((count++)); fi
+    done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
+    if (( count > 0 )); then
+        warn "$(_t "$count of your config files were replaced. The originals are saved in $BACKUP_DIR" "替换了 $count 个原来的配置文件，备份在 $BACKUP_DIR")"
+    fi
+}
+
 # ==========================================
 # 8. 路由入口 (Controller)
 # ==========================================
@@ -951,6 +966,7 @@ case "$1" in
         sync_dotfiles "init"
         setup_system_environment
         apply_user_configs 
+        report_replaced_files
         ;;
     update) 
         ask_for_sudo
