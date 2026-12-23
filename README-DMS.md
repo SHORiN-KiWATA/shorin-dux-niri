@@ -178,7 +178,7 @@ shorindms protect ~/.config/gtk-3.0/gtk.css
 
 每次更换壁纸时，这套图标都会重新生成并自动启用。如果想使用其他图标主题，需要先把 `[templates.gtk-folder]` 这一节删除，再到 DMS 设置里选择图标主题。
 
-`shorindms update` 会更新这个配置文件。改完以后运行下面的命令，更新时就会保留你的修改：
+`shorindms update` 会更新这个配置文件。修改之前先运行下面的命令，更新时就会保留你的修改：
 
 ```bash
 shorindms protect ~/.config/matugen/config.toml
