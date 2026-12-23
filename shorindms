@@ -559,11 +559,26 @@ manage_protection() {
 # 没有更新或没有移除的文件和原因，最后一起告诉用户
 FAILED_FILES=()
 
+# 备份里的文件和现在的一样
+is_unchanged() {
+    local backup="$BACKUP_DIR/$1" current="$HOME/$1"
+    if [[ -L "$backup" ]]; then [[ "$(readlink "$backup")" == "$(readlink "$current")" ]]
+    else cmp -s "$backup" "$current"; fi
+}
+
 # 备份的位置或家目录写不进去（多半是磁盘满了）时，后面的文件也都会失败，所以停下。
 # 退出码是 1，安装器会停在这一步，不会把装了一半的桌面当成装好了
 stop_on_write_error() {
+    local file
     echo ""
     err "$(_t "Stopped: cannot write to $1 ($2)" "已停止：无法写入 $1（$2）")"
+    # 只留下真正换掉或删掉的文件。否则重新运行几次以后，没有用的备份会把有用的挤掉（只留最近两份）
+    if [[ -d "$BACKUP_DIR" ]]; then
+        while IFS= read -r -d '' file; do
+            if is_unchanged "${file#"$BACKUP_DIR"/}"; then rm -f "$file"; fi
+        done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
+        find "$BACKUP_DIR" -type d -empty -delete
+    fi
     if [[ -d "$BACKUP_DIR" ]]; then info "$(_t "Files that were already processed are saved in $BACKUP_DIR" "已经处理过的文件备份在 $BACKUP_DIR")"; fi
     info "$(_t "No original file was lost. Fix the problem and run the same command again." "原来的文件都没有丢失。解决这个问题以后，请重新运行同一个命令。")"
     exit 1
@@ -1001,8 +1016,7 @@ report_replaced_files() {
         rel_path="${backup#"$BACKUP_DIR"/}"
         # DMS 的设置只加了一项，没有被替换
         [[ -e "$TEMPLATE_DIR/$rel_path" ]] || continue
-        if [[ -L "$backup" ]]; then [[ "$(readlink "$backup")" == "$(readlink "$HOME/$rel_path")" ]] || ((count++))
-        elif ! cmp -s "$backup" "$HOME/$rel_path"; then ((count++)); fi
+        is_unchanged "$rel_path" || ((count++))
     done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
     if (( count > 0 )); then
         warn "$(_t "$count of your config files were replaced. The originals are saved in $BACKUP_DIR" "替换了 $count 个原来的配置文件，备份在 $BACKUP_DIR")"
