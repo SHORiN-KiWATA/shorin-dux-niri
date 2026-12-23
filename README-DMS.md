@@ -213,7 +213,7 @@ TUI 即基于终端的用户交互程序。
 
 ## 如果不想要了或者安装有异常可以回档
 
-如果你是用我的 shorin-arch-setup 脚本安装的，`/usr/local/bin` 下有两个脚本可以用来回档到运行脚本之前的状态：
+如果你是用我的 shorin-arch-setup 脚本安装的，并且根分区是 Btrfs，`/usr/local/bin` 下有两个脚本可以用来回档到运行脚本之前的状态（根分区是其他文件系统时没有这两个脚本）：
 
 - 回到安装桌面前：`shorin-de-undochange`
 - 回到运行脚本前：`shorin-undochange`
