@@ -103,7 +103,7 @@ yay -Rns litemiyu-bin
 
 ## 窗口背景模糊（blur）
 
-blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，可以在 `~/.config/niri/config.kdl` 取消末尾 `blur.kdl` 相关 include 的注释，或者在各个支持 blur 的软件的配置文件里调整。
+blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，默认已经启用。如果不需要，可以在 `~/.config/niri/config.kdl` 的末尾注释掉 `include "blur.kdl"` 这一行，或者在各个支持 blur 的软件的配置文件里调整。
 
 ## 关于文档管理器
 
@@ -219,7 +219,7 @@ TUI 即基于终端的用户交互程序。
 | `gdu` | 磁盘空间管理 |
 | `nmtui` | 网络配置工具 |
 | `btop` | 终端任务管理器 |
-| `gtop` | DMS 做的终端任务管理器 |
+| `dgop` | DMS 做的终端任务管理器 |
 | `yazi` | 文档管理器 |
 | `fastfetch` | 系统信息显示工具 |
 
