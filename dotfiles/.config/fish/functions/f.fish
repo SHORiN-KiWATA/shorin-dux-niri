@@ -286,18 +286,30 @@ function f
         # 后台补货
         background_job >/dev/null 2>&1
     else
-        # 没库存，输出多语言提示语并增加网络连通性容错
-        echo "$MSG_WAIT"
+        # 没库存，先试着下载一张，拿不到就重用看过的旧图
+        set -l OLD_FILES $USED_DIR/*.jpg
+        set -q OLD_FILES[1]; and set OLD_FILES (ls -tr $OLD_FILES)
         
-        if check_network
-            download_one_image
-        else
-            echo "$MSG_NET_ERR"
+        # 有旧图，而且一分钟内刚失败过，就不再等网络，由后台补货去试
+        if not set -q OLD_FILES[1]; or test -z "$(find "$CACHE_DIR/.download_failed" -mmin -1 2>/dev/null)"
+            # 输出多语言提示语并增加网络连通性容错
+            echo "$MSG_WAIT"
+            
+            if check_network
+                download_one_image
+            else
+                echo "$MSG_NET_ERR"
+            end
         end
         
         set FILES $CACHE_DIR/*.jpg
         if test -f "$FILES[1]"
             set SELECTED_IMG "$FILES[1]"
+            background_job >/dev/null 2>&1
+        else if set -q OLD_FILES[1]
+            touch "$CACHE_DIR/.download_failed"
+            # 从最久没显示的一半里随机挑，连续几轮不会重复
+            set SELECTED_IMG $OLD_FILES[(random 1 (math "ceil($(count $OLD_FILES) / 2)"))]
             background_job >/dev/null 2>&1
         end
     end
@@ -308,7 +320,9 @@ function f
         $FASTFETCH --logo "$SELECTED_IMG" --logo-preserve-aspect-ratio true $ARGS_FOR_FASTFETCH
         
         # === 逻辑: 移动到 used 目录 ===
-        mv "$SELECTED_IMG" "$USED_DIR/"
+        # 记下显示的时间，清理和重用旧图都从最久没显示的开始
+        touch -c "$SELECTED_IMG"
+        string match -q "$USED_DIR/*" -- "$SELECTED_IMG"; or mv "$SELECTED_IMG" "$USED_DIR/"
         
         # === 逻辑: 检查 used 目录并清理旧图 ===
         set -l used_files $USED_DIR/*.jpg
