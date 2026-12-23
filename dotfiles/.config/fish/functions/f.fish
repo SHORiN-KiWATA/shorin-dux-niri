@@ -122,19 +122,21 @@ function f
         end
     end
 
-    set -l FASTFETCH fastfetch
+    # 不让 fastfetch 收到 Ctrl+C：它正在初始化显卡库时收到，会卡死，再按也没用。
+    # 它很快就会自己结束。不用 timeout：fastfetch 会把 timeout 当成 Shell 显示出来。
+    set -l FASTFETCH env --block-signal=INT fastfetch
     if set -q F_WATCHING
         # 持续模式多包一层 sh，做两件事：
         # 1. 用终端的同步更新（2026）包住清屏和显示，画完才换画面，中间不会空着。不支持的终端会忽略它。
-        # 2. fastfetch 收到 Ctrl+C 后按正常结束退出，fish 不知道要停。由 sh 以 SIGINT 结束，循环才会停下。
+        # 2. 运行 fastfetch 时按 Ctrl+C，由 sh 收到，等 fastfetch 画完再以 SIGINT 结束，循环才会停下。
         set FASTFETCH sh -c '
             stop() { printf "\033[?2026l"; trap - INT; kill -INT $$; }
             trap stop INT
             printf "\033[?2026h"
             clear
-            fastfetch "$@"
+            "$@"
             printf "\033[?2026l"
-        ' sh
+        ' sh $FASTFETCH
     end
     
     # --- 2. 目录配置 ---
@@ -321,6 +323,6 @@ function f
     else
         # 失败提示语
         echo "$MSG_FAIL"
-        fastfetch $ARGS_FOR_FASTFETCH
+        $FASTFETCH $ARGS_FOR_FASTFETCH
     end
 end
