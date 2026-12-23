@@ -30,7 +30,8 @@ step() { echo -e "\n${C_CYA}>>> $1${C_DEF}"; }
 # ==========================================
 TEMPLATE_DIR="/usr/share/shorin-dux-niri"
 BASE_BACKUP_DIR="$HOME/.cache/shorin-dms-niri-backup"
-BACKUP_DIR="$BASE_BACKUP_DIR/$(date +%Y%m%d_%H%M%S)"
+# 全部做完才去掉 -unfinished。没做完的备份里可能有唯一的原件，所以不占两份的名额，也不会自动删除
+BACKUP_DIR="$BASE_BACKUP_DIR/$(date +%Y%m%d_%H%M%S)-unfinished"
 
 USER_IGNORE_FILE="$HOME/.config/shorin-dms-niri/protected.list"
 CACHE_FILE="$HOME/.cache/shorin-dms-niri-software.cache"
@@ -566,19 +567,22 @@ is_unchanged() {
     else cmp -s "$backup" "$current"; fi
 }
 
+# 去掉备份里没有变的文件，剩下的才是真正换掉或删掉的。没有用的备份不会把有用的挤掉
+prune_backup() {
+    local file
+    [[ -d "$BACKUP_DIR" ]] || return 0
+    while IFS= read -r -d '' file; do
+        if is_unchanged "${file#"$BACKUP_DIR"/}"; then rm -f "$file"; fi
+    done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
+    find "$BACKUP_DIR" -type d -empty -delete
+}
+
 # 备份的位置或家目录写不进去（多半是磁盘满了）时，后面的文件也都会失败，所以停下。
 # 退出码是 1，安装器会停在这一步，不会把装了一半的桌面当成装好了
 stop_on_write_error() {
-    local file
     echo ""
     err "$(_t "Stopped: cannot write to $1 ($2)" "已停止：无法写入 $1（$2）")"
-    # 只留下真正换掉或删掉的文件。否则重新运行几次以后，没有用的备份会把有用的挤掉（只留最近两份）
-    if [[ -d "$BACKUP_DIR" ]]; then
-        while IFS= read -r -d '' file; do
-            if is_unchanged "${file#"$BACKUP_DIR"/}"; then rm -f "$file"; fi
-        done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
-        find "$BACKUP_DIR" -type d -empty -delete
-    fi
+    prune_backup
     if [[ -d "$BACKUP_DIR" ]]; then info "$(_t "Files that were already processed are saved in $BACKUP_DIR" "已经处理过的文件备份在 $BACKUP_DIR")"; fi
     info "$(_t "No original file was lost. Fix the problem and run the same command again." "原来的文件都没有丢失。解决这个问题以后，请重新运行同一个命令。")"
     exit 1
@@ -630,17 +634,13 @@ backup_and_copy() {
     return 1
 }
 
-cleanup_old_backups() {
-    if [[ -d "$BASE_BACKUP_DIR" ]]; then
-        local backups=( $(ls -dt "$BASE_BACKUP_DIR"/* 2>/dev/null) )
-        local count=${#backups[@]}
-        local removed_backups=0
-        if (( count > 2 )); then
-            for (( i=2; i<count; i++ )); do
-                rm -rf "${backups[i]}"
-                ((removed_backups++))
-            done
-        fi
+# 最后一步才调用：有些文件复制以后还会再改，改完和原来的一样就不用留备份
+finish_backup() {
+    prune_backup
+    if [[ -d "$BACKUP_DIR" ]]; then mv -T "$BACKUP_DIR" "${BACKUP_DIR%-unfinished}" && BACKUP_DIR="${BACKUP_DIR%-unfinished}"; fi
+    local backups=( $(ls -dt "$BASE_BACKUP_DIR"/*[0-9] 2>/dev/null) )
+    if (( ${#backups[@]} > 2 )); then
+        for (( i=2; i<${#backups[@]}; i++ )); do rm -rf "${backups[i]}"; done
     fi
 }
 
@@ -705,7 +705,6 @@ sync_dotfiles() {
         ((sync_count++))
     done < <(find . -type f -print0)
     
-    cleanup_old_backups
     ok "$(_t "Synced $sync_count files successfully. (Skipped $skip_count files)" "成功同步 $sync_count 个文件。(跳过了 $skip_count 个受保护文件)")"
 }
 
@@ -791,17 +790,17 @@ EOF
 # DMS 默认挂起前不锁屏，唤醒后直接露出桌面。这里打开「挂起前锁屏」，电源菜单、合盖、空闲挂起都会先锁屏。
 # 设置文件里已经有这一项时不动：用户改过以后，DMS 会一直把它留在文件里
 preset_lock_before_suspend() {
-    local file="$HOME/.config/dms/settings.json" backup="$BACKUP_DIR/.config/dms/settings.json" settings
+    local file="$HOME/.config/dms/settings.json" settings
     jq -e 'has("lockBeforeSuspend")' "$file" >/dev/null 2>&1 && return 0
 
     # 文件不存在或是空的，DMS 都当作 {}
     mkdir -p "${file%/*}"
     grep -q '[^[:space:]]' "$file" 2>/dev/null || echo '{}' > "$file"
-    # 先算好再写回原文件，文件有错误时不会把它清空。磁盘写满时会只写进半截，所以备份好了才写
-    if settings=$(jq '.lockBeforeSuspend = true' "$file" 2>/dev/null) && mkdir -p "${backup%/*}" && cp -pL "$file" "$backup"; then
-        echo "$settings" > "$file" && return 0
-        warn "$(_t "Could not write $file. The original is saved at $backup" "$file 没有写成功，原来的内容备份在 $backup")"
-    fi
+    file=$(realpath -m "$file")
+    # 先写到旁边再改名，文件有错误或磁盘写满时，原来的设置不会变
+    if settings=$(jq '.lockBeforeSuspend = true' "$file" 2>/dev/null) && cp -p "$file" "$file.shorin-new" \
+        && echo "$settings" > "$file.shorin-new" && mv -fT "$file.shorin-new" "$file"; then return 0; fi
+    rm -f "$file.shorin-new"
     warn "$(_t "Could not turn on \"Lock before suspend\" for DMS. Please turn it on in DMS Settings: Power & sleep." "没有打开 DMS 的「挂起前锁屏」，请在 DMS 设置的「电源和睡眠」里打开。")"
 }
 
@@ -961,6 +960,7 @@ remove_dotfiles() {
     rm -f "$HOME/必看-Shorin-DMS-Niri使用方法.md" "$HOME/必看-Shorin-DMS-Niri使用方法.txt" 2>/dev/null
     
     ok "$(_t "Cleanup complete! Removed $removed_count files." "配置清理完成！共精准移除了 $removed_count 个配置文件。")"
+    finish_backup
     if (( removed_count > 0 )); then info "$(_t "The removed files are saved in $BACKUP_DIR" "移除的文件备份在 $BACKUP_DIR")"; fi
 
     # ==========================================
@@ -1008,16 +1008,11 @@ setup_ai_assistant() {
     fi
 }
 
-# init 会替换已有的配置文件。真的有文件变了，才在最后提示备份在哪里。
-# 放在所有设置之后比较：有些文件复制以后还会再改，和原来的一样就不算
+# init 会替换已有的配置文件。真的有文件变了，才在最后提示备份在哪里
 report_replaced_files() {
-    local backup rel_path count=0
-    while IFS= read -r -d '' backup; do
-        rel_path="${backup#"$BACKUP_DIR"/}"
-        # DMS 的设置只加了一项，没有被替换
-        [[ -e "$TEMPLATE_DIR/$rel_path" ]] || continue
-        is_unchanged "$rel_path" || ((count++))
-    done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
+    [[ -d "$BACKUP_DIR" ]] || return 0
+    local count
+    count=$(find "$BACKUP_DIR" \( -type f -o -type l \) -printf x | wc -c)
     if (( count > 0 )); then
         warn "$(_t "$count of your config files were replaced. The originals are saved in $BACKUP_DIR" "替换了 $count 个原来的配置文件，备份在 $BACKUP_DIR")"
     fi
@@ -1042,6 +1037,7 @@ case "$1" in
         sync_dotfiles "init"
         setup_system_environment
         apply_user_configs 
+        finish_backup
         report_replaced_files
         report_failed_files "$(_t "${#FAILED_FILES[@]} config files were not updated:" "有 ${#FAILED_FILES[@]} 个配置文件没有更新：")"
         ;;
@@ -1050,6 +1046,7 @@ case "$1" in
         manage_software "update"
         sync_dotfiles "update" 
         setup_ai_assistant
+        finish_backup
         report_failed_files "$(_t "${#FAILED_FILES[@]} config files were not updated:" "有 ${#FAILED_FILES[@]} 个配置文件没有更新：")"
         ;;
     remove) 
