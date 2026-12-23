@@ -62,12 +62,13 @@ TARGET_SOFTWARE=(
     # Input Method
     "fcitx5-shorin-patched-git" "fcitx5-configtool" "fcitx5-gtk" "fcitx5-qt" "fcitx5-rime" "rime-ice-git" "rime-wubi" "rime-wanxiang-gram-zh-hans" "rime-llm-translator-git"
     # other
-    'linuxqq-wayland-fix-git' "shorin-proton-wrapper-git"
+    "linuxqq-wayland-fix" "shorin-proton-wrapper-git"
 )
 
 # 改过名的软件：旧名 -> 新名。旧缓存里的旧名不算"已废弃"，卸载建议里换成新名
 declare -A RENAMED_SOFTWARE=(
     ["shorin-dms-niri-git"]="shorin-dux-niri-git"
+    ["linuxqq-wayland-fix-git"]="linuxqq-wayland-fix"
 )
 
 # 系统级强制保护黑名单
@@ -857,10 +858,10 @@ remove_dotfiles() {
         mapfile -t cached_pkgs < "$CACHE_FILE"
         local installed_pkgs=()
 
-        # 过滤出当前系统中仍然安装着的包
+        # 过滤出当前系统中仍然安装着的包。装着的可能是提供同一个名字的 -git 版，卸载命令要用它的真名
         for pkg in "${cached_pkgs[@]}"; do
             pkg="${RENAMED_SOFTWARE[$pkg]:-$pkg}"
-            if pacman -Qq "$pkg" >/dev/null 2>&1; then
+            if pkg=$(pacman -Qq "$pkg" 2>/dev/null); then
                 installed_pkgs+=("$pkg")
             fi
         done
