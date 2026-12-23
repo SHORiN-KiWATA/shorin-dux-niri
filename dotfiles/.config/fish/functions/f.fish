@@ -126,23 +126,39 @@ function f
         end
     end
 
-    # 不让 fastfetch 收到 Ctrl+C：它正在初始化显卡库时收到，会卡死，再按也没用。
-    # 它很快就会自己结束。不用 timeout：fastfetch 会把 timeout 当成 Shell 显示出来。
-    set -l FASTFETCH env --block-signal=INT fastfetch
-    if set -q F_WATCHING
-        # 持续模式多包一层 sh，做两件事：
-        # 1. 用终端的同步更新（2026）包住清屏和显示，画完才换画面，中间不会空着。不支持的终端会忽略它。
-        # 2. 运行 fastfetch 时按 Ctrl+C，由 sh 收到，等 fastfetch 画完再以 SIGINT 结束，循环才会停下。
-        set FASTFETCH sh -c '
-            stop() { printf "\033[?2026l"; trap - INT; kill -INT $$; }
-            trap stop INT
-            printf "\033[?2026h"
-            clear
-            "$@"
+    # fastfetch 初始化显卡库时收到 Ctrl+C 会卡死，再按也没用。所以外面包一层 sh：
+    # 按下 Ctrl+C 后 1 秒还没结束，就强制结束它，再把光标和自动换行恢复。
+    # 不用 timeout：fastfetch 会把 timeout 当成 Shell 显示出来。
+    # sh 放到后台的程序会忽略 Ctrl+C，标准输入也会变成 /dev/null，所以用 env 和 3 号描述符改回来。
+    # 持续模式（开头是 watch）再多做两件事：
+    # 1. 用终端的同步更新（2026）包住清屏和显示，画完才换画面，中间不会空着。不支持的终端会忽略它。
+    # 2. 按 Ctrl+C 后 sh 自己以 SIGINT 结束，fish 才知道要停下循环。
+    set -l MODE once
+    set -q F_WATCHING; and set MODE watch
+    set -l FASTFETCH sh -c '
+        stop() {
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+                kill -0 $! 2>/dev/null || break
+                sleep 0.1
+            done
+            kill -KILL $! 2>/dev/null && printf "\033[?25h\033[?7h\033[m\n"
+            [ $MODE = watch ] || exit 0
             printf "\033[?2026l"
-        ' sh $FASTFETCH
-    end
-    
+            trap - INT
+            kill -INT $$
+        }
+        MODE=$1
+        shift
+        trap stop INT
+        [ $MODE = watch ] && printf "\033[?2026h" && clear
+        exec 3<&0
+        env --default-signal=INT,QUIT fastfetch "$@" <&3 3<&- &
+        wait $!
+        STATUS=$?
+        [ $MODE = watch ] && printf "\033[?2026l"
+        exit $STATUS
+    ' sh $MODE
+
     # --- 2. 目录配置 ---
     
     # 根据模式区分缓存目录和锁文件
