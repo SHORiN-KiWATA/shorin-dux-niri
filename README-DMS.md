@@ -166,7 +166,11 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，可以�
 
 ## Thunar 外观
 
-Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。第一行用来导入 DMS 的配色，需要保留。如果想恢复 Thunar 原来的外观，需要删除第一行以外的内容，再运行下面的命令，否则下次更新时会重新放进来：
+Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。其中 `@import url("dank-colors.css");` 这一行用来导入 DMS 的配色，需要保留；在 DMS 设置里点击 `应用 GTK 颜色` 以后，DMS 会用另一种方式设置配色并去掉这一行，这时不需要补回。
+
+这套外观要配合 adw-gtk3 主题使用，换成别的主题时需要删除这一行以外的内容，否则 Thunar 里的字可能会看不清。
+
+如果只是想恢复 Thunar 原来的外观，需要先运行下面的命令，再删除这一行以外的内容，否则下次更新时会重新放进来：
 
 ```bash
 shorindms protect ~/.config/gtk-3.0/gtk.css

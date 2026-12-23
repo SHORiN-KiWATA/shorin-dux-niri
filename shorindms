@@ -595,6 +595,11 @@ has_own_gtk_css() {
     grep -qvE '^\s*(@import url\("dank-colors\.css"\);\s*)?$' "$css"
 }
 
+# gtk.css 用的颜色名只有 adw-gtk3 主题里才有，用户换成别的主题时放进去，Thunar 的字会看不清
+uses_adw_gtk3() {
+    [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" =~ ^\'adw-gtk3(-dark)?\'$ ]]
+}
+
 sync_dotfiles() {
     local mode="$1"
     local sync_count=0
@@ -626,12 +631,19 @@ sync_dotfiles() {
             ((skip_count++))
             continue
         fi
-        # 更新时只给没有 gtk.css 的用户放一份，用户自己写的不覆盖
-        if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && has_own_gtk_css; then
-            ((skip_count++))
-            continue
+        local drop_import=false
+        if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" ]]; then
+            # 更新时只给没有 gtk.css 的用户放一份，用户自己写的不覆盖
+            if has_own_gtk_css || ! uses_adw_gtk3; then
+                ((skip_count++))
+                continue
+            fi
+            # 在 DMS 设置里应用过 GTK 颜色以后，DMS 会去掉导入配色的那一行，文件变成空的。
+            # 不能再放回去，否则开着的程序不再跟着壁纸变色
+            if [[ -f "$HOME/$rel_path" ]] && ! grep -q "dank-colors.css" "$HOME/$rel_path"; then drop_import=true; fi
         fi
         backup_and_copy "$TEMPLATE_DIR" "$rel_path"
+        if [[ "$drop_import" == true ]]; then sed -i '/^@import url("dank-colors.css");$/d' "$HOME/$rel_path"; fi
         ((sync_count++))
     done < <(find . -type f -print0)
     
@@ -844,8 +856,8 @@ remove_dotfiles() {
     while IFS= read -r -d '' file; do
         local rel_path="${file#./}"
         local dest_file="$HOME/$rel_path"
-        # 用户可能写了自己的 gtk.css。它和模板不同时保留，下面只去掉导入配色的那一行
-        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! cmp -s "$file" "$dest_file"; then
+        # 用户可能写了自己的 gtk.css。除了导入配色的那一行，它和模板不同时保留，下面只去掉那一行
+        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! cmp -s <(grep -v "dank-colors.css" "$file") <(grep -v "dank-colors.css" "$dest_file" 2>/dev/null); then
             continue
         fi
         if [[ -e "$dest_file" || -L "$dest_file" ]]; then

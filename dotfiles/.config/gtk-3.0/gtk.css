@@ -1,7 +1,8 @@
 @import url("dank-colors.css");
 
 /* Thunar：侧栏、工具栏和状态栏连成一片，文件区是嵌在里面的一张圆角卡片。
-   想恢复原来的外观，就只留第一行，再运行 shorindms protect ~/.config/gtk-3.0/gtk.css，否则下次更新会放回来。 */
+   要配合 adw-gtk3 主题使用，换成别的主题时，除了导入 DMS 配色的那一行，其余内容都要删掉，否则字可能会看不清。
+   只想恢复原来的外观，就先运行 shorindms protect ~/.config/gtk-3.0/gtk.css，再删掉这些内容，否则下次更新会放回来。 */
 
 /* Thunar 画选中的文件时直接取这两个颜色，原来是实心的强调色，上面的字看不清。 */
 @define-color theme_selected_bg_color mix(@view_bg_color, @accent_bg_color, 0.28);
