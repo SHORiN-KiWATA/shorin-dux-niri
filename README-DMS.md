@@ -24,6 +24,8 @@ sudo rm /etc/NetworkManager/conf.d/iwd.conf
 sudo systemctl restart NetworkManager
 ```
 
+新安装的桌面在电脑挂起前会先锁屏，合上盖子也一样。不需要时，可以在 DMS 设置的 `电源和睡眠` 里关闭 `挂起前锁屏`。以前安装的桌面更新后不会改变这个设置，需要时在同一个地方打开。
+
 ## 重要工具
 
 `shorindms` 命令可以对 Shorin DMS 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，如果你有东西被意外覆盖可以去找回。详情看 `shorindms` 命令的帮助信息。

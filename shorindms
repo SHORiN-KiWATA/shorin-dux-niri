@@ -730,6 +730,21 @@ EOF
     sudo chmod 644 "$POL_DIR/policies.json"
 }
 
+# DMS 默认挂起前不锁屏，唤醒后直接露出桌面。这里打开「挂起前锁屏」，电源菜单、合盖、空闲挂起都会先锁屏。
+# 设置文件里已经有这一项时不动：用户改过以后，DMS 会一直把它留在文件里
+preset_lock_before_suspend() {
+    local file="$HOME/.config/dms/settings.json" settings
+    jq -e 'has("lockBeforeSuspend")' "$file" >/dev/null 2>&1 && return 0
+
+    # 文件不存在或是空的，DMS 都当作 {}
+    mkdir -p "${file%/*}"
+    grep -q '[^[:space:]]' "$file" 2>/dev/null || echo '{}' > "$file"
+    # 先算好再写回原文件，文件有错误时不会把它清空
+    if ! settings=$(jq '.lockBeforeSuspend = true' "$file" 2>/dev/null) || ! echo "$settings" > "$file"; then
+        warn "$(_t "Could not turn on \"Lock before suspend\" for DMS. Please turn it on in DMS Settings: Power & sleep." "没有打开 DMS 的「挂起前锁屏」，请在 DMS 设置的「电源和睡眠」里打开。")"
+    fi
+}
+
 apply_user_configs() {
     step "$(_t "Applying User Environment Settings" "正在应用用户级美化与快捷设置")"
 
@@ -763,6 +778,8 @@ apply_user_configs() {
         fi
     fi
     
+    preset_lock_before_suspend
+
     if [[ -f "$HOME/.config/gtk-3.0/bookmarks" ]]; then
         sed -i "s/shorin/$USER/g" "$HOME/.config/gtk-3.0/bookmarks"
     fi
