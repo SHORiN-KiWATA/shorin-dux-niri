@@ -556,21 +556,63 @@ manage_protection() {
     )
 }
 
-backup_and_copy() {
-    local base_dir="$1"
-    local rel_path="$2"
-    local src_file="$base_dir/$rel_path"
-    local dest_file="$HOME/$rel_path"
-    local dest_dir="$(dirname "$dest_file")"
-    
-    mkdir -p "$dest_dir" 2>/dev/null
-    if [[ -e "$dest_file" || -L "$dest_file" ]]; then
-        local backup_file="$BACKUP_DIR/$rel_path"
-        mkdir -p "$(dirname "$backup_file")" 2>/dev/null
-        cp -a "$dest_file" "$backup_file" 2>/dev/null
-        rm -f "$dest_file"
+# 没有更新或没有移除的文件和原因，最后一起告诉用户
+FAILED_FILES=()
+
+# 备份的位置或家目录写不进去（多半是磁盘满了）时，后面的文件也都会失败，所以停下。
+# 退出码是 1，安装器会停在这一步，不会把装了一半的桌面当成装好了
+stop_on_write_error() {
+    echo ""
+    err "$(_t "Stopped: cannot write to $1 ($2)" "已停止：无法写入 $1（$2）")"
+    if [[ -d "$BACKUP_DIR" ]]; then info "$(_t "Files that were already processed are saved in $BACKUP_DIR" "已经处理过的文件备份在 $BACKUP_DIR")"; fi
+    info "$(_t "No original file was lost. Fix the problem and run the same command again." "原来的文件都没有丢失。解决这个问题以后，请重新运行同一个命令。")"
+    exit 1
+}
+
+# 备份家目录里的一个文件。只有返回 0 时才能替换或删除它
+backup_file() {
+    local rel_path="$1" dest_file="$HOME/$1" backup="$BACKUP_DIR/$1" reason
+    if [[ -d "$dest_file" && ! -L "$dest_file" ]]; then
+        FAILED_FILES+=("$dest_file: $(_t "there is a folder with this name" "同名的位置是一个文件夹")")
+        return 1
     fi
-    cp -a "$src_file" "$dest_file"
+
+    reason=$(mkdir -p "${backup%/*}" 2>&1 && cp -a "$dest_file" "$backup" 2>&1) && return 0
+    # 内容完整，只是权限之类的没有保留下来，也算备份好了
+    if [[ ! -L "$dest_file" ]] && cmp -s "$dest_file" "$backup"; then return 0; fi
+    # 只写了半截的不能留着当备份
+    rm -f "$backup"
+
+    # 原文件读得出来，说明是备份的位置写不进去
+    if [[ -L "$dest_file" ]] || { [[ -f "$dest_file" ]] && cat "$dest_file" >/dev/null 2>&1; }; then
+        stop_on_write_error "$BACKUP_DIR" "${reason##*: }"
+    fi
+    FAILED_FILES+=("$dest_file: $(_t "cannot be backed up (${reason##*: })" "无法备份（${reason##*: }）")")
+    return 1
+}
+
+# 用模板替换家目录里的一个文件。先写到旁边再改名，中途失败时原来的文件不会变
+backup_and_copy() {
+    local src_file="$1/$2" rel_path="$2" dest_file="$HOME/$2" reason
+    local dest_dir="${dest_file%/*}" new_file="$dest_file.shorin-new"
+
+    if [[ -e "$dest_file" || -L "$dest_file" ]]; then
+        backup_file "$rel_path" || return 1
+    fi
+
+    if ! reason=$(mkdir -p "$dest_dir" 2>&1 && cp -a --remove-destination "$src_file" "$new_file" 2>&1); then
+        rm -f "$new_file" 2>/dev/null
+        until [[ -e "$dest_dir" || -L "$dest_dir" ]]; do dest_dir="${dest_dir%/*}"; done
+        # 文件夹有写入权限，却写不进去
+        if [[ -d "$dest_dir" && -w "$dest_dir" ]]; then stop_on_write_error "$dest_dir" "${reason##*: }"; fi
+        [[ -d "$dest_dir" ]] || reason="$(_t "$dest_dir is not a folder" "$dest_dir 不是文件夹")"
+    elif reason=$(mv -fT "$new_file" "$dest_file" 2>&1); then
+        return 0
+    else
+        rm -f "$new_file"
+    fi
+    FAILED_FILES+=("$dest_file: $(_t "cannot be written (${reason##*: })" "无法写入（${reason##*: }）")")
+    return 1
 }
 
 cleanup_old_backups() {
@@ -622,7 +664,8 @@ sync_dotfiles() {
         exit 1
     fi
     
-    mkdir -p "$BACKUP_DIR"
+    local reason
+    reason=$(mkdir -p "$BACKUP_DIR" 2>&1) || stop_on_write_error "$BACKUP_DIR" "${reason##*: }"
     cd "$TEMPLATE_DIR" || exit 1
     
     while IFS= read -r -d '' file; do
@@ -642,7 +685,7 @@ sync_dotfiles() {
             # 不能再放回去，否则开着的程序不再跟着壁纸变色
             if [[ -f "$HOME/$rel_path" ]] && ! grep -q "dank-colors.css" "$HOME/$rel_path"; then drop_import=true; fi
         fi
-        backup_and_copy "$TEMPLATE_DIR" "$rel_path"
+        backup_and_copy "$TEMPLATE_DIR" "$rel_path" || continue
         if [[ "$drop_import" == true ]]; then sed -i '/^@import url("dank-colors.css");$/d' "$HOME/$rel_path"; fi
         ((sync_count++))
     done < <(find . -type f -print0)
@@ -861,6 +904,13 @@ apply_user_configs() {
     ok "$(_t "User environment setup complete!" "用户环境布置完成！")"
 }
 
+remove_file() {
+    local reason
+    reason=$(rm -f "$1" 2>&1) && return 0
+    FAILED_FILES+=("$1: $(_t "cannot be removed (${reason##*: })" "无法删除（${reason##*: }）")")
+    return 1
+}
+
 remove_dotfiles() {
     step "$(_t "Uninstall & Cleanup" "卸载与清理")"
     warn "$(_t "WARNING: This will remove all Shorin DMS managed configs!" "警告：这将移除所有 Shorin DMS 管理的核心配置文件！")"
@@ -869,6 +919,8 @@ remove_dotfiles() {
     
     ask_for_sudo
     
+    local reason
+    reason=$(mkdir -p "$BACKUP_DIR" 2>&1) || stop_on_write_error "$BACKUP_DIR" "${reason##*: }"
     cd "$TEMPLATE_DIR" || exit 1
     local removed_count=0
     
@@ -880,8 +932,7 @@ remove_dotfiles() {
             continue
         fi
         if [[ -e "$dest_file" || -L "$dest_file" ]]; then
-            rm -f "$dest_file"
-            ((removed_count++))
+            if backup_file "$rel_path" && remove_file "$dest_file"; then ((removed_count++)); fi
         fi
     done < <(find . -type f -print0)
     
@@ -895,6 +946,7 @@ remove_dotfiles() {
     rm -f "$HOME/必看-Shorin-DMS-Niri使用方法.md" "$HOME/必看-Shorin-DMS-Niri使用方法.txt" 2>/dev/null
     
     ok "$(_t "Cleanup complete! Removed $removed_count files." "配置清理完成！共精准移除了 $removed_count 个配置文件。")"
+    if (( removed_count > 0 )); then info "$(_t "The removed files are saved in $BACKUP_DIR" "移除的文件备份在 $BACKUP_DIR")"; fi
 
     # ==========================================
     # 新增：温柔地处理软件包卸载建议
@@ -949,11 +1001,21 @@ report_replaced_files() {
         rel_path="${backup#"$BACKUP_DIR"/}"
         # DMS 的设置只加了一项，没有被替换
         [[ -e "$TEMPLATE_DIR/$rel_path" ]] || continue
-        if [[ -L "$backup" ]] || ! cmp -s "$backup" "$HOME/$rel_path"; then ((count++)); fi
+        if [[ -L "$backup" ]]; then [[ "$(readlink "$backup")" == "$(readlink "$HOME/$rel_path")" ]] || ((count++))
+        elif ! cmp -s "$backup" "$HOME/$rel_path"; then ((count++)); fi
     done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
     if (( count > 0 )); then
         warn "$(_t "$count of your config files were replaced. The originals are saved in $BACKUP_DIR" "替换了 $count 个原来的配置文件，备份在 $BACKUP_DIR")"
     fi
+}
+
+# 个别文件没有处理时退出码仍然是 0，所以放在最后显示，让用户看得到
+report_failed_files() {
+    (( ${#FAILED_FILES[@]} > 0 )) || return 0
+    echo ""
+    warn "$1"
+    printf '    %s\n' "${FAILED_FILES[@]}"
+    info "$(_t "The files above are unchanged. Fix the problem and run the same command again." "上面的文件都保持原样。解决这些问题以后，请重新运行同一个命令。")"
 }
 
 # ==========================================
@@ -967,14 +1029,19 @@ case "$1" in
         setup_system_environment
         apply_user_configs 
         report_replaced_files
+        report_failed_files "$(_t "${#FAILED_FILES[@]} config files were not updated:" "有 ${#FAILED_FILES[@]} 个配置文件没有更新：")"
         ;;
     update) 
         ask_for_sudo
         manage_software "update"
         sync_dotfiles "update" 
         setup_ai_assistant
+        report_failed_files "$(_t "${#FAILED_FILES[@]} config files were not updated:" "有 ${#FAILED_FILES[@]} 个配置文件没有更新：")"
         ;;
-    remove) remove_dotfiles ;;
+    remove) 
+        remove_dotfiles
+        report_failed_files "$(_t "${#FAILED_FILES[@]} config files were not removed:" "有 ${#FAILED_FILES[@]} 个配置文件没有移除：")"
+        ;;
     protect) manage_protection "add" "$2" ;;
     unprotect) manage_protection "remove" "$2" ;;
     protected-list) manage_protection "list" ;;

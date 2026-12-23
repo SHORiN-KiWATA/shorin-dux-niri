@@ -28,7 +28,7 @@ sudo systemctl restart NetworkManager
 
 ## 重要工具
 
-`shorindms` 命令可以对 Shorin DMS 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，如果你有东西被意外覆盖可以去找回。`init` 替换了你原来的配置文件时，会在最后显示备份的位置。详情看 `shorindms` 命令的帮助信息。
+`shorindms` 命令可以对 Shorin DMS 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，如果你有东西被意外覆盖可以去找回。`init` 替换了你原来的配置文件时，会在最后显示备份的位置。无法备份的文件会保持原样，并在最后列出来。详情看 `shorindms` 命令的帮助信息。
 
 ## AI 助手
 
