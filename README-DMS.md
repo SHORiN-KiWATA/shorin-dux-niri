@@ -152,6 +152,24 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，可以�
 
 为了解决 QQ 以 Wayland 运行时剪贴板与系统不互通（右键复制、粘贴图片和文件无效）、无法屏幕共享的问题，我自制了 linuxqq-wayland-fix，已经预装。从应用菜单的「QQ（Wayland修复版）」打开 QQ 即可。如果遇到异常，可以运行 `linuxqq-wayland-fix --doctor` 自检，或者到 GitHub 仓库提交 bug。
 
+## Thunar 右键菜单
+
+右键菜单里的一部分操作只在用得上的时候显示，这个功能由我自制的 Thunar 插件 `thunar-smart-actions` 提供，已经预装。
+
+| 操作 | 什么时候显示 | 快捷键 |
+|---|---|---|
+| `粘贴为链接` | 剪贴板里有复制的文件 | `Ctrl+Shift+V` |
+| `粘贴图片` | 剪贴板里有图片 | `Ctrl+Alt+V` |
+| `在此处打开 VSCode` | 安装了 VSCode | 无 |
+
+如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/thunar-smart-actions)。
+
+## 图标主题
+
+文件夹和文件的图标会跟着壁纸变色：文件夹、侧边栏的小图标和文件上的角标用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
+
+每次更换壁纸时，这套图标都会重新生成并自动启用。如果想使用其他图标主题，需要先把 `[templates.gtk-folder]` 这一节删除，再到 DMS 设置里选择图标主题。
+
 ## 安装和卸载软件
 
 - `pac` 命令安装软件。安装 AUR 软件时使用 AI 审核安装脚本，不建议跳过该审核环节，AUR 是无审查的，脚本可能存在风险。
