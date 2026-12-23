@@ -830,6 +830,10 @@ remove_dotfiles() {
     while IFS= read -r -d '' file; do
         local rel_path="${file#./}"
         local dest_file="$HOME/$rel_path"
+        # 用户可能写了自己的 gtk.css。它和模板不同时保留，下面只去掉导入配色的那一行
+        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! cmp -s "$file" "$dest_file"; then
+            continue
+        fi
         if [[ -e "$dest_file" || -L "$dest_file" ]]; then
             rm -f "$dest_file"
             ((removed_count++))
