@@ -173,6 +173,9 @@ function f
     
     # --- 3. 核心函数 ---
 
+    # config.fish 把 ls 换成了 eza，参数不一样，所以下面都用 command ls。
+    # --zero 和 -d 保证列出来的都是完整路径，名字里有换行、或者有同名目录时也不会删错。
+
     # 抛弃脆弱的 1.1.1.1，使用苹果的全球探针节点，并使用 -I 极限提速
     function check_network
         curl -sI --connect-timeout 2 "http://captive.apple.com/hotspot-detect.html" >/dev/null 2>&1
@@ -257,7 +260,7 @@ function f
             set FINAL_COUNT (find \$CACHE_DIR -maxdepth 1 -name '*.jpg' 2>/dev/null | wc -l)
             if test \$FINAL_COUNT -gt $MAX_CACHE_LIMIT
                 set DELETE_START_LINE (math $MAX_CACHE_LIMIT + 1)
-                ls -tp \$CACHE_DIR/*.jpg 2>/dev/null | tail -n +\$DELETE_START_LINE | xargs -I {} rm -- '{}'
+                command ls -dt --zero \$CACHE_DIR/*.jpg 2>/dev/null | tail -z -n +\$DELETE_START_LINE | xargs -0 -r rm -f --
             end
         " 200>"$LOCK_FILE" &
         
@@ -288,7 +291,7 @@ function f
     else
         # 没库存，先试着下载一张，拿不到就重用看过的旧图
         set -l OLD_FILES $USED_DIR/*.jpg
-        set -q OLD_FILES[1]; and set OLD_FILES (ls -tr $OLD_FILES)
+        set -q OLD_FILES[1]; and set OLD_FILES (command ls -dtr --zero $OLD_FILES | string split0)
         
         # 有旧图，而且一分钟内刚失败过，就不再等网络，由后台补货去试
         if not set -q OLD_FILES[1]; or test -z "$(find "$CACHE_DIR/.download_failed" -mmin -1 2>/dev/null)"
@@ -338,11 +341,7 @@ function f
             set -l skip_lines (math "$MAX_USED_LIMIT" + 1)
             
             # 列出所有文件按时间倒序，取尾部，删除
-            set -l files_to_delete (ls -tp "$USED_DIR"/*.jpg 2>/dev/null | tail -n +$skip_lines)
-            
-            if test -n "$files_to_delete"
-                rm -- $files_to_delete
-            end
+            command ls -dt --zero $USED_DIR/*.jpg 2>/dev/null | tail -z -n +$skip_lines | xargs -0 -r rm -f --
         end
 
         # 检查是否开启清理 Fastfetch 内部缓存
