@@ -24,7 +24,7 @@ sudo rm /etc/NetworkManager/conf.d/iwd.conf
 sudo systemctl restart NetworkManager
 ```
 
-新安装的桌面在电脑挂起前会先锁屏，合上盖子时也会先锁屏。不需要时，可以在 DMS 设置的 `电源和睡眠` 里关闭 `挂起前锁屏`。`shorindms update` 不会改变这个设置。如果是以前安装的桌面，可以在同一个地方打开。
+新安装的桌面在电脑挂起前会先锁屏，合上盖子时也会先锁屏。不需要时，可以在 DMS 设置的 `电源和电池` → `电源和睡眠` 里关闭 `挂起前锁屏`。`shorindms update` 不会改变这个设置。如果是以前安装的桌面，可以在同一个地方打开。
 
 ## 重要工具
 
@@ -85,11 +85,13 @@ yay -Rns litemiyu-bin
 
 ### 1. Overview 壁纸
 
-`Super+Z` 打开程序菜单，打开 DMS 设置。进入「个性化 → 壁纸」，设置一张壁纸，我在 Wallpapers 里存放了几张，可以直接使用。然后开启「带模糊效果的壁纸复本」，这是 overview 的模糊壁纸，`Super+G` 或者 `Super+O` 打开 overview 就可以看到。
+1. 按 `Super+F2` 打开 DMS 设置。也可以按 `Super+Z` 打开程序菜单，再打开 `设置`。
+2. 进入 `外观` → `壁纸`，点击 `浏览`，选择 `~/Pictures/Wallpapers` 文件夹，然后点击一张壁纸。我在这个文件夹里存放了几张，可以直接使用。
+3. 回到 `外观`，向下滚动，开启 `模糊层`。这是 overview 的模糊壁纸，`Super+G` 或者 `Super+O` 打开 overview 就可以看到。`壁纸` 页面里的 `在概览中启用模糊` 是另一个功能，这里不需要开启。
 
 ### 2. 颜色跟随壁纸变化（GTK 主题和 Qt 主题）
 
-选择「主题与配色」，点击 auto 自动，然后选择一个自己喜欢的配色方案。
+在 DMS 设置里进入 `外观` → `主题和颜色`，选择 `壁纸`，然后在 `Matugen 调色板` 里选择一个自己喜欢的配色方案。
 
 ### 3. Firefox 颜色同步
 
@@ -168,7 +170,7 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，可以�
 
 ## Thunar 外观
 
-Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。其中 `@import url("dank-colors.css");` 这一行用来导入 DMS 的配色，需要保留；在 DMS 设置里点击 `应用 GTK 颜色` 以后，DMS 会用另一种方式设置配色并去掉这一行，这时不需要补回。
+Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。其中 `@import url("dank-colors.css");` 这一行用来导入 DMS 的配色，需要保留；在 DMS 设置的 `外观` → `应用主题` 里点击 `应用 GTK 颜色` 以后，DMS 会用另一种方式设置配色并去掉这一行，这时不需要补回。
 
 这套外观要配合 adw-gtk3 主题使用，换成别的主题时需要删除这一行以外的内容，否则 Thunar 里的字可能会看不清。
 
@@ -182,7 +184,7 @@ shorindms protect ~/.config/gtk-3.0/gtk.css
 
 文件夹和文件的图标会跟着壁纸变色：文件夹、侧边栏的小图标和文件上的角标用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
 
-每次更换壁纸时，这套图标都会重新生成并自动启用。如果想使用其他图标主题，需要先把 `[templates.gtk-folder]` 这一节删除，再到 DMS 设置里选择图标主题。
+每次更换壁纸时，这套图标都会重新生成并自动启用。如果想使用其他图标主题，需要先把 `[templates.gtk-folder]` 这一节删除，再到 DMS 设置的 `外观` → `图标` 里选择图标主题。
 
 `shorindms update` 会更新这个配置文件。修改之前先运行下面的命令，更新时就会保留你的修改：
 
