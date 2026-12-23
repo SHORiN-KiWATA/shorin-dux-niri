@@ -74,7 +74,8 @@ declare -A RENAMED_SOFTWARE=(
 # 系统级强制保护黑名单
 # shellcheck disable=SC2088 # These are literal rules normalized by normalize_protected_path.
 UPDATE_IGNORE=(
-    "~/.config/gtk-3.0/"
+    "~/.config/gtk-3.0/bookmarks"
+    "~/.config/gtk-3.0/settings.ini"
     "~/.config/gtk-4.0/"
     "~/.config/mimeapps.list"
     "~/.config/xdg-terminals.list"
@@ -586,6 +587,14 @@ cleanup_old_backups() {
     fi
 }
 
+# 用户有没有自己的 gtk.css。空文件和只有导入配色那一行的不算，那是 shorindms 和 DMS 写的
+has_own_gtk_css() {
+    local css="$HOME/.config/gtk-3.0/gtk.css"
+    [[ -e "$css" || -L "$css" ]] || return 1
+    [[ -f "$css" && -r "$css" && ! -L "$css" ]] || return 0
+    grep -qvE '^\s*(@import url\("dank-colors\.css"\);\s*)?$' "$css"
+}
+
 sync_dotfiles() {
     local mode="$1"
     local sync_count=0
@@ -614,6 +623,11 @@ sync_dotfiles() {
     while IFS= read -r -d '' file; do
         local rel_path="${file#./}"
         if [[ "$mode" == "update" ]] && is_ignored "$rel_path"; then
+            ((skip_count++))
+            continue
+        fi
+        # 更新时只给没有 gtk.css 的用户放一份，用户自己写的不覆盖
+        if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && has_own_gtk_css; then
             ((skip_count++))
             continue
         fi

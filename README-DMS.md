@@ -164,6 +164,14 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，可以�
 
 如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/thunar-smart-actions)。
 
+## Thunar 外观
+
+Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。第一行用来导入 DMS 的配色，需要保留。如果想恢复 Thunar 原来的外观，需要删除第一行以外的内容，再运行下面的命令，否则下次更新时会重新放进来：
+
+```bash
+shorindms protect ~/.config/gtk-3.0/gtk.css
+```
+
 ## 图标主题
 
 文件夹和文件的图标会跟着壁纸变色：文件夹、侧边栏的小图标和文件上的角标用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
