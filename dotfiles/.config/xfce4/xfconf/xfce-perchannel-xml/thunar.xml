@@ -19,6 +19,8 @@
   <property name="last-details-view-zoom-level" type="string" value="THUNAR_ZOOM_LEVEL_38_PERCENT"/>
   <property name="last-details-view-column-widths" type="string" value="50,50,78,50,50,403,50,50,454,50,50,76,50,294"/>
   <property name="misc-text-beside-icons" type="bool" value="false"/>
+  <property name="misc-symbolic-icons-in-toolbar" type="bool" value="true"/>
+  <property name="misc-symbolic-icons-in-sidepane" type="bool" value="true"/>
   <property name="misc-file-size-binary" type="bool" value="true"/>
   <property name="misc-directory-specific-settings" type="bool" value="false"/>
   <property name="last-sort-column" type="string" value="THUNAR_COLUMN_NAME"/>
