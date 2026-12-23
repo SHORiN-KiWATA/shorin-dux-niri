@@ -24,7 +24,7 @@ sudo rm /etc/NetworkManager/conf.d/iwd.conf
 sudo systemctl restart NetworkManager
 ```
 
-新安装的桌面在电脑挂起前会先锁屏，合上盖子也一样。不需要时，可以在 DMS 设置的 `电源和睡眠` 里关闭 `挂起前锁屏`。以前安装的桌面更新后不会改变这个设置，需要时在同一个地方打开。
+新安装的桌面在电脑挂起前会先锁屏，合上盖子时也会先锁屏。不需要时，可以在 DMS 设置的 `电源和睡眠` 里关闭 `挂起前锁屏`。`shorindms update` 不会改变这个设置。如果是以前安装的桌面，可以在同一个地方打开。
 
 ## 重要工具
 
