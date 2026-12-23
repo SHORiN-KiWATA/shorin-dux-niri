@@ -1,7 +1,7 @@
 [Default Applications]
 image/png=imv.desktop
 video/webm=mpv.desktop
-application/x-shellscript=vim.desktop
+application/x-shellscript=vim.desktop;org.neovim.nvim.desktop;nano.desktop
 inode/directory=org.gnome.Nautilus.desktop
 image/jpeg=imv.desktop
 image/gif=imv.desktop
@@ -13,18 +13,18 @@ video/mp4=mpv.desktop
 video/x-matroska=mpv.desktop
 video/avi=mpv.desktop
 video/quicktime=mpv.desktop
-text/plain=vim.desktop
+text/plain=vim.desktop;org.neovim.nvim.desktop;nano.desktop
 application/vnd.microsoft.portable-executable=shorin-proton-wrapper-run-windows-program.desktop
 application/x-ms-dos-executable=shorin-proton-wrapper-run-windows-program.desktop
 x-scheme-handler/clash=clash-verge.desktop;
 x-scheme-handler/clash-verge=clash-verge.desktop;
-text/x-csrc=vim.desktop
-application/json=vim.desktop
+text/x-csrc=vim.desktop;org.neovim.nvim.desktop;nano.desktop
+application/json=vim.desktop;org.neovim.nvim.desktop;nano.desktop
 application/x-msdownload=shorin-proton-wrapper-run-windows-program.desktop
-application/x-zerosize=vim.desktop
+application/x-zerosize=vim.desktop;org.neovim.nvim.desktop;nano.desktop
 x-scheme-handler/mihomo=sparkle.desktop
 x-scheme-handler/sparkle=sparkle.desktop
-application/octet-stream=vim.desktop
+application/octet-stream=vim.desktop;org.neovim.nvim.desktop;nano.desktop
 
 [Added Associations]
 image/png=io.gitlab.theevilskeleton.Upscaler.desktop;satty.desktop;imv.desktop;

@@ -649,7 +649,7 @@ run_hide_desktop_file() {
         "avahi-discover.desktop" "qv4l2.desktop" "qvidcap.desktop" "bssh.desktop"
         "org.fcitx.Fcitx5.desktop" "org.fcitx.fcitx5-migrator.desktop" "xgps.desktop"
         "xgpsspeed.desktop" "gvim.desktop" "kbd-layout-viewer5.desktop" "bvnc.desktop"
-        "yazi.desktop" "btop.desktop" "vim.desktop" "nvim.desktop" "nvtop.desktop"
+        "yazi.desktop" "btop.desktop" "vim.desktop" "org.neovim.nvim.desktop" "nvtop.desktop"
         "mpv.desktop" "org.gnome.Settings.desktop" "thunar-settings.desktop"
         "thunar-bulk-rename.desktop" "thunar-volman-settings.desktop" "clipse-gui.desktop"
         "waypaper.desktop" "xfce4-about.desktop" "cmake-gui.desktop" "assistant.desktop"
@@ -738,6 +738,17 @@ apply_user_configs() {
     
     if [[ -f "$HOME/.config/gtk-3.0/bookmarks" ]]; then
         sed -i "s/shorin/$USER/g" "$HOME/.config/gtk-3.0/bookmarks"
+    fi
+
+    # niri 配置里的默认编辑器是 vim，没有安装时换成 neovim 或 nano
+    if ! command -v vim >/dev/null 2>&1; then
+        local editor
+        for editor in nvim nano; do
+            if command -v "$editor" >/dev/null 2>&1; then
+                sed -i "s/EDITOR \"vim\"/EDITOR \"$editor\"/" "$HOME/.config/niri/config.kdl"
+                break
+            fi
+        done
     fi
     
     mkdir -p "$HOME/Templates" 2>/dev/null
