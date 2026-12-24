@@ -24,7 +24,7 @@ sudo rm /etc/NetworkManager/conf.d/iwd.conf
 sudo systemctl restart NetworkManager
 ```
 
-电脑挂起前会先锁屏。不需要的话，可以在 DMS 设置的 `电源和电池` → `电源和睡眠` 里关闭 `挂起前锁屏`。
+挂起前锁屏可以在 DMS 设置的 `电源和电池` → `电源和睡眠` 里开关。
 
 ## 重要工具
 
