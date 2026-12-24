@@ -24,11 +24,11 @@ sudo rm /etc/NetworkManager/conf.d/iwd.conf
 sudo systemctl restart NetworkManager
 ```
 
-新安装的桌面在电脑挂起前会先锁屏，合上盖子时也会先锁屏。不需要时，可以在 DMS 设置的 `电源和电池` → `电源和睡眠` 里关闭 `挂起前锁屏`。`shorindms update` 不会改变这个设置。如果是以前安装的桌面，可以在同一个地方打开。
+电脑挂起前会先锁屏。不需要的话，可以在 DMS 设置的 `电源和电池` → `电源和睡眠` 里关闭 `挂起前锁屏`。
 
 ## 重要工具
 
-`shorindms` 命令可以对 Shorin DMS 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，如果你有东西被意外覆盖可以去找回。`init` 替换了你原来的配置文件时，会在最后显示备份的位置。无法备份的文件会保持原样，并在最后列出来。只保留最近两次的备份。中途停下时，备份的文件夹名以 `-unfinished` 结尾，不会自动删除，里面的文件不需要时可以自己删掉。详情看 `shorindms` 命令的帮助信息。
+`shorindms` 命令可以对 Shorin DMS 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，只保留最近两次的备份，如果你有东西被意外覆盖可以去找回。详情看 `shorindms` 命令的帮助信息。
 
 ## AI 助手
 
@@ -87,7 +87,7 @@ yay -Rns litemiyu-bin
 
 1. 按 `Super+F2` 打开 DMS 设置。也可以按 `Super+Z` 打开程序菜单，再打开 `设置`。
 2. 进入 `外观` → `壁纸`，选择 `自定义`，点击 `浏览`，选择 `~/Pictures/Wallpapers` 文件夹，然后点击一张壁纸。我在这个文件夹里存放了几张，可以直接使用。
-3. 回到 `外观`，向下滚动，开启 `模糊层`。这是 overview 的模糊壁纸，`Super+G` 或者 `Super+O` 打开 overview 就可以看到。`壁纸` 页面里的 `在概览中启用模糊` 是另一个功能，这里不需要开启。
+3. 回到 `外观`，向下滚动，开启 `模糊层`。这是 overview 的模糊壁纸，`Super+G` 或者 `Super+O` 打开 overview 就可以看到。
 
 ### 2. 颜色跟随壁纸变化（GTK 主题和 Qt 主题）
 
@@ -170,11 +170,9 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，默认�
 
 ## Thunar 外观
 
-Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。其中 `@import url("dank-colors.css");` 这一行用来导入 DMS 的配色，需要保留；在 DMS 设置的 `外观` → `应用主题` 里点击 `应用 GTK 颜色` 以后，DMS 会用另一种方式设置配色并去掉这一行，这时不需要补回。
+Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorindms update` 不会覆盖它。其中 `@import url("dank-colors.css");` 这一行用来导入 DMS 的配色，需要保留。
 
-这套外观要配合 adw-gtk3 主题使用，换成别的主题时需要删除这一行以外的内容，否则 Thunar 里的字可能会看不清。
-
-如果只是想恢复 Thunar 原来的外观，需要先运行下面的命令，再删除这一行以外的内容，否则下次更新时会重新放进来：
+这套外观要配合 adw-gtk3 主题使用。如果想换其他主题，或者不喜欢这套外观，先运行下面的命令，再删除这一行以外的内容：
 
 ```bash
 shorindms protect ~/.config/gtk-3.0/gtk.css
@@ -182,7 +180,7 @@ shorindms protect ~/.config/gtk-3.0/gtk.css
 
 ## 图标主题
 
-文件夹和文件的图标会跟着壁纸变色：文件夹、侧边栏的小图标和文件上的角标用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
+文件夹和文件的图标会跟着壁纸变色，文件夹用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
 
 每次更换壁纸时，这套图标都会重新生成并自动启用。如果想使用其他图标主题，需要先把 `[templates.gtk-folder]` 这一节删除，再到 DMS 设置的 `外观` → `图标` 里选择图标主题。
 
@@ -235,7 +233,7 @@ TUI 即基于终端的用户交互程序。
 
 ## 如果不想要了或者安装有异常可以回档
 
-如果你是用我的 shorin-arch-setup 脚本安装的，并且根分区是 Btrfs，`/usr/local/bin` 下有两个脚本可以用来回档到运行脚本之前的状态（根分区是其他文件系统时没有这两个脚本）：
+如果你是用我的 shorin-arch-setup 脚本安装的，并且根分区是 Btrfs，`/usr/local/bin` 下有两个脚本可以用来回档到运行脚本之前的状态：
 
 - 回到安装桌面前：`shorin-de-undochange`
 - 回到运行脚本前：`shorin-undochange`
@@ -252,9 +250,9 @@ TUI 即基于终端的用户交互程序。
 
 ### 2. 系统清理
 
-`clean` 命令可以清理软件包缓存、回收站、截图、录屏、超数量上限的快照、btrfs 备份子卷等内容。`clean all` 命令可以更进一步，清理所有软件包缓存和旧快照，只保留描述以 `Before` 开头的快照和最新的 `quicksave` 快照（两种都没有时，保留最新的一个）。
+`clean` 命令可以清理软件包缓存、回收站、截图、录屏、超数量上限的快照、btrfs 备份子卷等内容。`clean all` 命令可以更进一步，清理所有软件包缓存和快照，只保留 `Before` 开头的快照和最新的 `quicksave`。
 
-home 目录下 `.cache` 内的文件也都是可以安全删除的缓存，不过一股脑删除可能会少用户登录什么的，可以使用 `gdu` 寻找大文件删除。例外的是 `~/.cache/shorin-niri-backup` 和 `~/.cache/shorin-dms-niri-backup`，这两个文件夹是配置文件的备份，不需要时才删。
+home 目录下 `.cache` 内的文件也都是可以安全删除的缓存，不过一股脑删除可能会少用户登录什么的，可以使用 `gdu` 寻找大文件删除。其中 `~/.cache/shorin-dms-niri-backup` 是配置文件的备份，确认不需要再删。
 
 ### 3. 快速存档
 
