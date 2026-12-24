@@ -713,6 +713,8 @@ sync_dotfiles() {
 hide_desktop_file() {
     local rel_path=".local/share/applications/${1##*/}"
     [[ -f "$1" ]] || return 0
+    # 已经隐藏的不用再换
+    if grep -qs '^NoDisplay=true' "$HOME/$rel_path"; then return 0; fi
     backup_and_copy "$(realpath "$1")" "$rel_path" || return 0
     if grep -q "^NoDisplay=" "$HOME/$rel_path"; then sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$HOME/$rel_path"
     else echo "NoDisplay=true" >> "$HOME/$rel_path"; fi
@@ -788,7 +790,7 @@ preset_lock_before_suspend() {
     grep -q '[^[:space:]]' "$file" 2>/dev/null || echo '{}' > "$file"
     file=$(realpath -m "$file")
     # 先写到旁边再改名，文件有错误或磁盘写满时，原来的设置不会变
-    if settings=$(jq '.lockBeforeSuspend = true' "$file" 2>/dev/null) && cp -p "$file" "$file.shorin-new" \
+    if [[ -w "$file" ]] && settings=$(jq '.lockBeforeSuspend = true' "$file" 2>/dev/null) && cp -p "$file" "$file.shorin-new" \
         && echo "$settings" > "$file.shorin-new" && mv -fT "$file.shorin-new" "$file"; then return 0; fi
     rm -f "$file.shorin-new"
     warn "$(_t "Could not turn on \"Lock before suspend\" for DMS. Please turn it on in DMS Settings: Power & sleep." "没有打开 DMS 的「挂起前锁屏」，请在 DMS 设置的「电源和睡眠」里打开。")"
