@@ -163,10 +163,11 @@ blur 已经在 26.04 实现。我准备了一个预设的 blur 配置，默认�
 | 操作 | 什么时候显示 | 快捷键 |
 |---|---|---|
 | `粘贴为链接` | 剪贴板里有复制的文件 | `Ctrl+Shift+V` |
-| `粘贴图片` | 剪贴板里有图片 | `Ctrl+Alt+V` |
+| `粘贴为图片` | 剪贴板里有图片、图片路径或内嵌图片 | `Ctrl+Alt+V` |
+| `图片转 PNG` | 选中的图片都不是 PNG，且输出目录可写 | 无 |
 | `在此处打开 VSCode` | 安装了 VSCode | 无 |
 
-如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/thunar-smart-actions)。
+内置操作由 `thunar-smart-actions-git` 统一安装。Niri 下会隐藏「设为壁纸」。如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/thunar-smart-actions)。
 
 ## Thunar 外观
 
