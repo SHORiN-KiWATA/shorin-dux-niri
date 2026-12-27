@@ -80,6 +80,12 @@ input {
         // middle-emulation
     }
 }
+
+// 关闭中键粘贴（选中即复制的主选区），Ctrl+C / Ctrl+V 不受影响。改动只对之后新开的应用生效
+clipboard {
+    disable-primary
+}
+
 // 自动启动
 spawn-at-startup "dms" "run"
 // 录屏修复
