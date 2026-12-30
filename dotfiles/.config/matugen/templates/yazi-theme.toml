@@ -1,3 +1,4 @@
+<* if {{is_dark_mode}} *>
 # : Manager [[[
 
 [mgr]
@@ -88,7 +89,7 @@ progress_error  = { fg = "{{colors.error.default.hex}}", bg = "{{colors.surface_
 cols = 3
 mask = { bg = "{{colors.surface_bright.default.hex}}" }
 cand = { fg = "{{colors.primary.default.hex}}" }
-rest = { fg = "{{colors.on_primary.default.hex}}" }
+rest = { fg = "{{colors.on_surface_variant.default.hex}}" }
 desc = { fg = "{{colors.on_surface.default.hex}}" }
 separator = " ▶ "
 separator_style = { fg = "{{colors.on_surface.default.hex}}" }
@@ -276,3 +277,147 @@ prepend_files = [
 ]
 
 # : ]]]
+<* else *>
+# 亮色。强调色用色阶 50 到 40，几种状态和文件类型用终端的六种颜色：各有各的色相，在浅底上也看得清。
+
+[mgr]
+cwd = { fg = "{{colors.primary.default.hex}}", bold = true }
+
+find_keyword  = { fg = "#af445b", bold = true, italic = true, underline = true }
+find_position = { fg = "{{colors.tertiary.default.hex}}", bold = true, italic = true }
+
+marker_copied   = { fg = "#039662", bg = "#039662" }
+marker_cut      = { fg = "#bd556b", bg = "#bd556b" }
+marker_marked   = { fg = "#078ca4", bg = "#078ca4" }
+marker_selected = { fg = "#ad7305", bg = "#ad7305" }
+
+count_copied   = { fg = "#ffffff", bg = "#02784e" }
+count_cut      = { fg = "#ffffff", bg = "#af445b" }
+count_selected = { fg = "#ffffff", bg = "#8f5f04" }
+
+border_symbol = "│"
+border_style  = { fg = "{{colors.primary.default.hex}}" }
+
+[indicator]
+padding = { open = "█", close = "█" }
+
+[tabs]
+active    = { fg = "#ffffff", bg = "{{colors.primary.default.hex}}", bold = true }
+inactive  = { fg = "{{colors.on_secondary_container.default.hex}}", bg = "{{colors.secondary_container.default.hex}}" }
+sep_inner = { open = "[", close = "]" }
+
+[mode]
+normal_main = { fg = "#ffffff", bg = "{{colors.primary.default.hex}}", bold = true }
+normal_alt  = { fg = "{{colors.on_secondary_container.default.hex}}", bg = "{{colors.secondary_container.default.hex}}" }
+select_main = { fg = "#ffffff", bg = "{{colors.tertiary.default.hex}}", bold = true }
+select_alt  = { fg = "{{colors.on_secondary_container.default.hex}}", bg = "{{colors.secondary_container.default.hex}}" }
+unset_main  = { fg = "#ffffff", bg = "#af445b", bold = true }
+unset_alt   = { fg = "{{colors.on_secondary_container.default.hex}}", bg = "{{colors.secondary_container.default.hex}}" }
+
+[status]
+sep_left  = { open = "🭁", close = "🭠" }
+sep_right = { open = "🭁", close = "🭠" }
+
+perm_type  = { fg = "{{colors.primary.default.hex}}" }
+perm_read  = { fg = "#8f5f04" }
+perm_write = { fg = "#af445b" }
+perm_exec  = { fg = "#02784e" }
+perm_sep   = { fg = "{{colors.on_surface_variant.default.hex}}" }
+
+progress_label  = { fg = "{{colors.on_surface.default.hex}}", bold = true }
+progress_normal = { fg = "{{colors.inverse_primary.default.hex}}", bg = "{{colors.secondary_container.default.hex}}" }
+progress_error  = { fg = "#dfadb8", bg = "{{colors.secondary_container.default.hex}}" }
+
+[which]
+cols = 3
+mask = { bg = "{{colors.surface.default.hex}}" }
+cand = { fg = "{{colors.primary.default.hex}}", bold = true }
+rest = { fg = "{{colors.on_surface_variant.default.hex}}" }
+desc = { fg = "{{colors.on_surface.default.hex}}" }
+separator = " ▶ "
+separator_style = { fg = "{{colors.primary.default.hex}}" }
+
+[confirm]
+border = { fg = "{{colors.primary.default.hex}}" }
+title  = { fg = "{{colors.primary.default.hex}}" }
+
+[spot]
+border   = { fg = "{{colors.primary.default.hex}}" }
+title    = { fg = "{{colors.primary.default.hex}}" }
+tbl_col  = { fg = "{{colors.primary.default.hex}}" }
+tbl_cell = { fg = "#ffffff", bg = "{{colors.primary.default.hex}}" }
+
+[notify]
+title_info  = { fg = "#02784e" }
+title_warn  = { fg = "#8f5f04" }
+title_error = { fg = "#af445b" }
+
+[pick]
+border = { fg = "{{colors.primary.default.hex}}" }
+active = { fg = "{{colors.tertiary.default.hex}}", bold = true }
+
+[input]
+border = { fg = "{{colors.primary.default.hex}}" }
+value  = { fg = "{{colors.on_surface.default.hex}}" }
+
+[cmp]
+border = { fg = "{{colors.primary.default.hex}}" }
+
+[tasks]
+border  = { fg = "{{colors.primary.default.hex}}" }
+hovered = { fg = "{{colors.tertiary.default.hex}}", underline = true }
+
+[help]
+border  = { fg = "{{colors.primary.default.hex}}" }
+chord   = { fg = "{{colors.tertiary.default.hex}}" }
+
+[filetype]
+rules = [
+    { mime = "image/*", fg = "{{colors.tertiary.default.hex}}" },
+    { mime = "{audio,video}/*", fg = "#8f5f04" },
+    { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#af445b" },
+    { mime = "application/{pdf,doc,rtf}", fg = "#067387" },
+
+    { url = "*", is = "orphan", fg = "#af445b" },
+    { url = "*", is = "exec", fg = "#02784e" },
+
+    { url = "*", fg = "{{colors.on_surface.default.hex}}" },
+    { url = "*/", fg = "{{colors.primary.default.hex}}" },
+]
+
+# 按文件名和扩展名的图标，亮色不写，用 yazi 自带的亮色那一套：字形相同，每种文件有自己的颜色，
+# 已经为浅底调深。只有文件夹和特殊文件在那一套里太浅，换成我们的。
+[icon]
+dirs = [
+	{ name = ".config", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = ".git", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = ".github", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = ".npm", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Desktop", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Development", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Documents", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Downloads", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Library", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Movies", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Music", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Pictures", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Public", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ name = "Videos", text = "", fg = "{{colors.primary.default.hex}}" },
+]
+conds = [
+	# Special files
+	{ if = "orphan", text = "", fg = "#af445b" },
+	{ if = "link", text = "", fg = "#067387" },
+	{ if = "block", text = "", fg = "#8f5f04" },
+	{ if = "char", text = "", fg = "#8f5f04" },
+	{ if = "fifo", text = "", fg = "#8f5f04" },
+	{ if = "sock", text = "", fg = "#8f5f04" },
+	{ if = "sticky", text = "", fg = "#8f5f04" },
+	{ if = "dummy", text = "", fg = "#af445b" },
+
+	# Fallback
+	{ if = "dir", text = "", fg = "{{colors.primary.default.hex}}" },
+	{ if = "exec", text = "", fg = "#02784e" },
+	{ if = "!dir", text = "", fg = "{{colors.on_surface_variant.default.hex}}" },
+]
+<* endif *>

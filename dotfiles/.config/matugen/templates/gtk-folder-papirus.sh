@@ -3,10 +3,45 @@
 # 角标用 Papirus 的，放在 gtk-folder/Papirus 里；回收站、网络和文件类型用 Adwaita 的，
 # 配色和 gtk-folder/recolor.sh 一样。其余的图标都用 Adwaita 和程序自己的。
 
-# 次色的第几档：数字越小越深，从 _0 到 _100，常用的每 10 一档。
-FRONT="{{palettes.secondary._80.hex}}" # 文件夹的面（原 #5294e2）
-BACK="{{palettes.secondary._30.hex}}"  # 后面的背板（原 #4877b1）
-MARK="{{palettes.secondary._20.hex}}"  # 上面的小符号（原 #1d344f）
+# mix <颜色> <另一种> <百分之几>：在第一种里混进第二种。
+mix() {
+    local a=$((16#${1#\#})) b=$((16#${2#\#})) s out=0
+    for s in 16 8 0; do out=$((out << 8 | ((a >> s & 255) * (100 - $3) + (b >> s & 255) * $3 + 50) / 100)); done
+    printf '#%06x' $out
+}
+# 文件夹的面 FRONT（原 #5294e2）、后面的背板 BACK（原 #4877b1）、上面的小符号 MARK（原 #1d344f），其余是回收站和文件类型的。
+# 和流月桌面的图标用同一套颜色，深色和浅色分开配。
+<* if {{is_dark_mode}} *>
+FRONT="{{colors.secondary.dark.hex}}"
+BACK="{{colors.secondary_container.dark.hex}}"
+MARK="{{colors.on_secondary.dark.hex}}"
+MAIN="{{colors.secondary_fixed_dim.default.hex}}"
+LIGHT="{{colors.secondary.default.hex}}"
+SHADOW="{{colors.secondary_container.default.hex}}"
+DEEP="{{colors.on_secondary.default.hex}}"
+ACCENT="{{colors.secondary.dark.hex}}"
+ACCENT_PALE="{{colors.secondary_fixed.default.hex}}"
+ACCENT_LIGHT="{{colors.secondary_fixed.default.hex}}"
+ACCENT_SHADOW=$(mix "{{colors.secondary.dark.hex}}" "{{colors.secondary_container.dark.hex}}" 50)
+ACCENT_DEEP="{{colors.secondary_container.dark.hex}}"
+GROUND="{{colors.surface_container.default.hex}}"
+OUTLINE="{{colors.outline.default.hex}}"
+<* else *>
+FRONT=$(mix "{{colors.inverse_primary.default.hex}}" "{{colors.primary.default.hex}}" 20)
+BACK="{{colors.primary.default.hex}}"
+MARK="{{colors.on_primary.dark.hex}}"
+MAIN="{{colors.primary.default.hex | lighten: 8.0}}"
+LIGHT="{{colors.primary.default.hex | lighten: 15.0}}"
+SHADOW="{{colors.on_primary.dark.hex}}"
+DEEP="{{colors.on_primary.dark.hex}}"
+ACCENT=$(mix "{{colors.inverse_primary.default.hex}}" "{{colors.primary.default.hex}}" 20)
+ACCENT_PALE="{{colors.secondary_container.default.hex}}"
+ACCENT_LIGHT=$(mix "{{colors.inverse_primary.default.hex}}" "{{colors.primary.default.hex}}" 5)
+ACCENT_SHADOW=$(mix "{{colors.inverse_primary.default.hex}}" "{{colors.primary.default.hex}}" 60)
+ACCENT_DEEP="{{colors.primary.default.hex}}"
+GROUND="{{colors.surface_container.default.hex}}"
+OUTLINE="{{colors.outline.default.hex}}"
+<* endif *>
 
 # Papirus 的每一套：目录 种类 大小 从多大 到多大。一套管一段尺寸，合起来没有空缺。
 SETS=(
@@ -16,18 +51,6 @@ SETS=(
     "emblems/16 Emblems 16 8 20" "emblems/24 Emblems 24 21 36" "emblems/48 Emblems 48 37 512"
 )
 
-# 文件类型图标的颜色。
-MAIN="{{colors.secondary_fixed_dim.default.hex}}"
-LIGHT="{{colors.secondary.default.hex}}"
-SHADOW="{{colors.secondary_container.default.hex}}"
-DEEP="{{colors.on_secondary.default.hex}}"
-ACCENT="{{colors.tertiary_fixed_dim.default.hex}}"
-ACCENT_PALE="{{colors.tertiary_fixed.default.hex}}"
-ACCENT_LIGHT="{{colors.tertiary.default.hex}}"
-ACCENT_SHADOW="{{colors.tertiary_container.default.hex}}"
-ACCENT_DEEP="{{colors.on_tertiary_container.default.hex}}"
-GROUND="{{colors.surface_container.default.hex}}"
-OUTLINE="{{colors.outline.default.hex}}"
 PAPER="#fafafa"
 WHITE="#ffffff"
 GREY="#f0f0f0"
@@ -69,16 +92,23 @@ recolor() {
 
 mkdir -p "$TARGET/places/any"
 cp "$OWN"/places/{user-trash,user-bookmarks,network-server,network-workgroup}.svg "$OWN/status/user-trash-full.svg" "$TARGET/places/any/"
+# 桶身、桶口的边和里面、回收的标志各是各的颜色，里面的纸团不动。
 for name in user-trash user-trash-full; do
-    recolor places/any/$name '#ffffff' "$SHADOW" '#77767b' "$SHADOW" '#2ec27e' "$ACCENT" '#33d17a' "$ACCENT" \
-        '#26a269' "$ACCENT_SHADOW" '#26a168' "$ACCENT_SHADOW" '#9a9996' "$ACCENT_SHADOW" '#c3c2bc' "$ACCENT_SHADOW" '#42d390' "$ACCENT_LIGHT" \
-        '#deddda' "$ACCENT_DEEP" '#f6f5f4' "$ACCENT_DEEP"
+    sed -i -e "/id=\"g\"/,/<\/linearGradient>/{s/#deddda/$ACCENT/gI; s/#e[ef]e[de]e[cd]/$ACCENT_LIGHT/gI; s/#c3c2bc/$ACCENT/gI}" \
+        -e "/id=\"j\"/,/<\/linearGradient>/s/#77767b/$BACK/gI" \
+        -e "/id=\"p\"/,/<\/linearGradient>/s/#[0-9a-f]\{6\}/$MARK/gI" \
+        -e "/d=\"m 24 8 /s/#f6f5f4/$ACCENT_LIGHT/I; /d=\"m 24 12 /s/#9a9996/$ACCENT_SHADOW/I" \
+        -e "/d=\"m \(64 58\|70 84\|53 71\.48\)/s/#ffffff/$MARK/I" "$TARGET/places/any/$name.svg"
+    recolor places/any/$name '#2ec27e' "$ACCENT" '#42d390' "$ACCENT_LIGHT" '#26a269' "$ACCENT_SHADOW" '#26a168' "$ACCENT_SHADOW"
 done
 for name in network-server network-workgroup; do
     recolor places/any/$name '#62a0ea' "$ACCENT_LIGHT" '#1c71d8' "$ACCENT" '#c0bfbc' "$ACCENT" '#1a5fb4' "$ACCENT_SHADOW" \
         '#14498a' "$ACCENT_SHADOW" '#9a9996' "$ACCENT_SHADOW" '#77767b' "$SHADOW" '#241f31' "$SHADOW" '#3d3846' "$SHADOW"
 done
-recolor places/any/user-bookmarks '#a4caee' "$FRONT" '#438de6' "$BACK" '#62a0ea' "$BACK" '#afd4ff' "$FRONT" '#c0d5ea' "$FRONT"
+<* if {{is_dark_mode}} *><* else *># 硬盘的图标几乎是白的，浅色底上看不见。
+cp -L /usr/share/icons/Adwaita/scalable/devices/drive-harddisk.svg "$TARGET/places/any/"
+recolor places/any/drive-harddisk '#f9f9f8' "$FRONT" '#f6f5f4' "$FRONT" '#deddda' "$FRONT" '#dfddd9' "$FRONT" '#d5d3cf' "$FRONT" '#949390' "$BACK" '#424048' "$BACK"
+<* endif *>recolor places/any/user-bookmarks '#a4caee' "$FRONT" '#438de6' "$BACK" '#62a0ea' "$BACK" '#afd4ff' "$FRONT" '#c0d5ea' "$FRONT"
 
 if [[ -d "$TYPES" ]]; then
     mkdir -p "$TARGET/mimetypes"

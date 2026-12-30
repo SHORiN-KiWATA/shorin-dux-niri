@@ -31,10 +31,11 @@ palette = 'colors'
 
 [palettes.colors]
 mustard = '#af8700'
+<* if {{is_dark_mode}} *>
 color_orange = '{{colors.primary.default.hex}}'
 color_fg0 = '{{colors.on_primary.default.hex}}'
 color_fg1 = '{{colors.on_surface.default.hex}}'
-color_purple = '{{colors.on_tertiary_container.default.hex}}'
+color_purple = '{{colors.tertiary.default.hex}}'
 color_bg3 = '{{colors.secondary.default.hex}}'
 color_green = '{{colors.primary.default.hex}}'
 color_bg1 = '{{colors.secondary_container.default.hex}}'
@@ -42,6 +43,22 @@ color_blue = '{{colors.inverse_primary.default.hex}}'
 color_red = '{{colors.error.default.hex}}'
 color_aqua = '{{colors.on_secondary_container.default.hex}}'
 color_yellow = '{{colors.tertiary.default.hex}}'
+color_visual = '{{colors.tertiary.default.hex}}'
+<* else *>
+# 亮色：浅色的底配深色的字，和暗色的搭配一样
+color_orange = '{{colors.inverse_primary.default.hex}}'
+color_fg0 = '{{colors.on_primary.dark.hex}}'
+color_fg1 = '{{colors.on_secondary_container.default.hex}}'
+color_purple = '{{colors.tertiary.default.hex}}'
+color_bg3 = '{{colors.inverse_primary.default.hex}}'
+color_green = '{{colors.primary.default.hex}}'
+color_bg1 = '{{colors.secondary_container.default.hex}}'
+color_blue = '{{colors.inverse_primary.default.hex | lighten: 8.0}}'
+color_red = '{{colors.error.default.hex}}'
+color_aqua = '{{colors.secondary.dark.hex}}'
+color_yellow = '{{colors.tertiary.dark.hex}}'
+color_visual = '{{colors.tertiary.default.hex}}'
+<* endif *>
 
 [os]
 disabled = false

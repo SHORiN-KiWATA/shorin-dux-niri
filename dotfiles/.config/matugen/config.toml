@@ -4,7 +4,8 @@
 [templates.pywalfox]
 input_path = '~/.config/matugen/templates/pywalfox-colors.json'
 output_path = '~/.cache/wal/colors.json'
-post_hook = 'pywalfox update &'
+# 扩展在深色和浅色时用不同编号的颜色，所以先告诉它是哪一种，再让它重新读。
+post_hook = '(pywalfox {{mode}} && pywalfox update) &'
 
 [templates.fcitx5]
 input_path = '~/.config/matugen/templates/fcitx5-theme.conf'
