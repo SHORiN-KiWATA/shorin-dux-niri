@@ -45,12 +45,6 @@ binds {
     Alt+F4  hotkey-overlay-title="强制杀死窗口 Force kill -9 window" repeat=false { spawn "~/.config/niri/scripts/niri-force-kill-window"; }
     Alt+Shift+F4  hotkey-overlay-title="强制杀死窗口以及关联进程 Force kill -9 a window tree" repeat=false { spawn "~/.config/niri/scripts/niri-force-kill-window" "-f"; }
 
-    // 以下功能需要安装nirius并启动niriusd
-    //Mod+Ctrl+G hotkey-overlay-title="在切换工作区时自动跟随 Follow when switch workspaces" {spawn "nirius" "toggle-follow-mode" ;}
-    //Mod+Shift+Q hotkey-overlay-title="快速聚焦到QQ Quick focus QQ" {spawn "nirius" "focus" "--app-id" "QQ" ;}
-    //Mod+Shift+W hotkey-overlay-title="快速聚焦到微信 Quick focus Wechat" {spawn "nirius" "focus" "--app-id" "wechat" ;}
-
-    
     // mod+鼠标中键 关闭窗口
     Mod+MouseMiddle  { close-window; }
 
@@ -211,6 +205,11 @@ binds {
 
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
     Mod+Shift+E hotkey-overlay-title="退出niri Quit niri" { quit; }
+
+    // 动态投屏：录屏或共享屏幕时在窗口里选择“niri Dynamic Cast Target”，之后用这几个键随时切换要共享的内容
+    Mod+Ctrl+Alt+M hotkey-overlay-title="动态投屏：当前显示器 Cast focused monitor" { set-dynamic-cast-monitor; }
+    Mod+Ctrl+Alt+W hotkey-overlay-title="动态投屏：当前窗口 Cast focused window" { set-dynamic-cast-window; }
+    Mod+Ctrl+Alt+C hotkey-overlay-title="动态投屏：清空 Clear cast target" { clear-dynamic-cast-target; }
 
 
     // =========================================================
