@@ -63,13 +63,17 @@ TARGET_SOFTWARE=(
     # Input Method
     "fcitx5-shorin-patched-git" "fcitx5-configtool" "fcitx5-gtk" "fcitx5-qt" "fcitx5-rime" "rime-ice-git" "rime-wubi" "rime-wanxiang-gram-zh-hans" "rime-llm-translator-git"
     # other
-    "linuxqq-wayland-fix" "shorin-proton-wrapper-git"
+    "linuxqq-wayland-fix" "jieqiao-bin"
 )
 
 # 改过名的软件：旧名 -> 新名。旧缓存里的旧名不算"已废弃"，卸载建议里换成新名
 declare -A RENAMED_SOFTWARE=(
     ["shorin-dms-niri-git"]="shorin-dux-niri-git"
     ["linuxqq-wayland-fix-git"]="linuxqq-wayland-fix"
+    # 下面几个包都提供这个名字
+    ["shorin-proton-wrapper-git"]="shorin-proton-wrapper"
+    ["jieqiao-git"]="shorin-proton-wrapper"
+    ["jieqiao-bin"]="shorin-proton-wrapper"
 )
 
 # 系统级强制保护黑名单
@@ -199,6 +203,8 @@ manage_software() {
     local thunar_min='thunar-smart-actions-git>=r14'
     local to_install=()
     for pkg in "${TARGET_SOFTWARE[@]}"; do
+        # jieqiao-git 和改名前的 shorin-proton-wrapper-git 也算。它们互相冲突，不跳过的话整批都装不上
+        [[ $pkg == jieqiao-bin ]] && pacman -Qq shorin-proton-wrapper >/dev/null 2>&1 && continue
         if ! pacman -Qq "$pkg" >/dev/null 2>&1 ||
                 { [[ $pkg == thunar-smart-actions-git ]] && ! pacman -T "$thunar_min" >/dev/null; }; then
             to_install+=("$pkg")
@@ -248,6 +254,8 @@ manage_software() {
     # --- 修复：只把真正安装成功的软件写入缓存，防止由于失败导致下次跳过检测 ---
     local actually_installed=()
     for pkg in "${TARGET_SOFTWARE[@]}"; do
+        # 记下真正装着的那个包名，卸载时才列得出来
+        [[ $pkg == jieqiao-bin ]] && pkg=$(pacman -Qq shorin-proton-wrapper 2>/dev/null)
         if pacman -Qq "$pkg" >/dev/null 2>&1; then 
             actually_installed+=("$pkg")
         fi
@@ -990,8 +998,7 @@ remove_dotfiles() {
 
         # 过滤出当前系统中仍然安装着的包。装着的可能是提供同一个名字的 -git 版，卸载命令要用它的真名
         for pkg in "${cached_pkgs[@]}"; do
-            pkg="${RENAMED_SOFTWARE[$pkg]:-$pkg}"
-            if pkg=$(pacman -Qq "$pkg" 2>/dev/null); then
+            if pkg=$(pacman -Qq "$pkg" 2>/dev/null || pacman -Qq "${RENAMED_SOFTWARE[$pkg]:-$pkg}" 2>/dev/null); then
                 installed_pkgs+=("$pkg")
             fi
         done

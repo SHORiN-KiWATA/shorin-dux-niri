@@ -78,6 +78,7 @@ window-rule {
     match app-id="better_control.py"
     match app-id="niri-hotkey-menu"
     match app-id="io.github.shorin.proton_wrapper_configure"
+    match app-id=r#"^io\.github\.shorin_linux\.jieqiao\.configure$"#
     open-floating true
 }
 // 开启后不聚焦的窗口
