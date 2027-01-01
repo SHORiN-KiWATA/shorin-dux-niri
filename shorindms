@@ -57,7 +57,7 @@ TARGET_SOFTWARE=(
     "kitty" "xdg-terminal-exec" "bat" "fuzzel" "gpu-screen-recorder" "wf-recorder" "wl-screenrec-git"
     "ttf-googlesanscode-nerd" "$MAPLE_CN_PKG" "eza" "zoxide" "starship" "jq" "fish"
     "timg" "imagemagick" "shorin-contrib-git" "fastfetch" "gdu" "btop" 
-    "shorin-screenrec-menu-git" "litemiyu-bin"
+    "shorin-screenrec-menu-git" "mi-agent-bin"
     # Theming & Flatpak
     "flatpak" "bazaar" "matugen" "adw-gtk-theme" "python-pywalfox" "breeze-cursors"
     # Input Method
@@ -74,6 +74,9 @@ declare -A RENAMED_SOFTWARE=(
     ["shorin-proton-wrapper-git"]="shorin-proton-wrapper"
     ["jieqiao-git"]="shorin-proton-wrapper"
     ["jieqiao-bin"]="shorin-proton-wrapper"
+    # mi 以前叫 LiteMiyu，两个包都提供 litemiyu
+    ["litemiyu-bin"]="litemiyu"
+    ["mi-agent-bin"]="litemiyu"
 )
 
 # 系统级强制保护黑名单
@@ -205,6 +208,8 @@ manage_software() {
     for pkg in "${TARGET_SOFTWARE[@]}"; do
         # jieqiao-git 和改名前的 shorin-proton-wrapper-git 也算。它们互相冲突，不跳过的话整批都装不上
         [[ $pkg == jieqiao-bin ]] && pacman -Qq shorin-proton-wrapper >/dev/null 2>&1 && continue
+        # mi 以前叫 LiteMiyu，两个包都提供 litemiyu 这个名字，也互相冲突
+        [[ $pkg == mi-agent-bin ]] && pacman -Qq litemiyu >/dev/null 2>&1 && continue
         if ! pacman -Qq "$pkg" >/dev/null 2>&1 ||
                 { [[ $pkg == thunar-smart-actions-git ]] && ! pacman -T "$thunar_min" >/dev/null; }; then
             to_install+=("$pkg")
@@ -256,6 +261,7 @@ manage_software() {
     for pkg in "${TARGET_SOFTWARE[@]}"; do
         # 记下真正装着的那个包名，卸载时才列得出来
         [[ $pkg == jieqiao-bin ]] && pkg=$(pacman -Qq shorin-proton-wrapper 2>/dev/null)
+        [[ $pkg == mi-agent-bin ]] && pkg=$(pacman -Qq litemiyu 2>/dev/null)
         if pacman -Qq "$pkg" >/dev/null 2>&1; then 
             actually_installed+=("$pkg")
         fi
