@@ -1025,14 +1025,23 @@ remove_dotfiles() {
     fi
 }
 
-# 终端里的 AI 助手：把 LiteMiyu 集成进 fish（终端里打字直接对话）。
+# 终端里的 AI 助手：把 mi 集成进 fish（终端里打字直接对话）。
 # init 和 update 都跑：以前装的是旧版 Miyu，它的终端集成留在 ~/.config/fish/conf.d/miyu.fish 里，
 # 旧的 miyu 包卸掉以后每按一次回车都会报错。--replace 会先停用旧的那一份（文件改名、不删），再装上新的。
+# LiteMiyu 是 mi 以前的名字，它的那一份由 mi 直接换掉。
 setup_ai_assistant() {
-    if command -v litemiyu >/dev/null 2>&1; then
-        litemiyu shellhook install --shell fish --replace >/dev/null 2>&1 \
-            || warn "$(_t "Could not set up the LiteMiyu terminal integration. Run: litemiyu shellhook install --shell fish --replace" "LiteMiyu 的终端集成没有装上，可以手动运行: litemiyu shellhook install --shell fish --replace")"
+    local program="" old
+    # 其他软件也有叫 mi 的命令，所以用和 mi-config 装在一起的那一个
+    if program=$(command -v mi-config); then program=$(realpath "$program"); program=${program%-config}; fi
+    # mi 也带着 litemiyu 这个命令，是指向 mi 的链接。不是的就是旧版，数据还没有迁移时继续用它
+    old=$(command -v litemiyu) && old=$(realpath "$old")
+    if [[ "$old" == */litemiyu ]] && [[ -z "$program" || ! -e "$HOME/.mi-agent/config/config.toml" ]]; then
+        program=litemiyu
+        info "$(_t "LiteMiyu is now called mi. To update it and move your data, run: curl -fsSL https://shorin.xyz/misetup | sh" "LiteMiyu 已经改名为 mi。更新并迁移原来的数据，可以运行: curl -fsSL https://shorin.xyz/misetup | sh")"
     fi
+    [[ -n "$program" ]] || return 0
+    "$program" shellhook install --shell fish --replace >/dev/null 2>&1 \
+        || warn "$(_t "Could not set up the terminal integration. Run: ${program##*/} shellhook install --shell fish --replace" "AI 助手的终端集成没有装上，可以手动运行: ${program##*/} shellhook install --shell fish --replace")"
 }
 
 # init 会替换已有的配置文件。真的有文件变了，才在最后提示备份在哪里
